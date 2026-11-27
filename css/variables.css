@@ -1,0 +1,93 @@
+/* ============================================================
+   MARACAJU 88 - CSS VARIABLES & DESIGN TOKENS
+   Paleta Verde Musgo Claro & Orgânico Botânico
+   Visual acolhedor, nítido, sofisticado e iluminado para o lar
+   ============================================================ */
+
+:root {
+  /* Cores Base (Paleta Verde Musgo Claro & Acolhedor) */
+  --bg-primary: #f4f6f1;       /* Linho / Sage claro suave e aconchegante */
+  --bg-secondary: #ffffff;     /* Branco puro para superfícies e cartões nítidos */
+  --bg-tertiary: #e7ede4;      /* Fundo suave para controles, chips e hovers */
+  --bg-card: #ffffff;          /* Cartões em branco puro com contorno refinado */
+  --bg-card-hover: #f9fbf8;
+  --bg-glass: rgba(244, 246, 241, 0.94);
+
+  /* Texto com alto contraste e leitura repousante */
+  --text-primary: #19331d;     /* Verde musgo escuro / Floresta profunda */
+  --text-secondary: #405943;   /* Musgo médio aconchegante */
+  --text-muted: #5a7260;       /* Cinza esverdeado para legendas e dicas (contraste AA) */
+  --text-inverse: #ffffff;
+
+  /* Acentos da Marca Maracaju 88 - Verde Musgo & Complementares */
+  --brand-moss: #2e5933;       /* Verde musgo nobre principal */
+  --brand-moss-dark: #1b3820;  /* Verde musgo profundo para cabeçalho e ênfase */
+  --brand-moss-light: #4f8555; /* Verde folha suave */
+  --brand-moss-soft: #eaf3e8;  /* Fundo de chips e tags verde clarinho */
+  --brand-moss-glow: rgba(46, 89, 51, 0.22);
+  /* Alias histórico usado em ~30 pontos do app (textos, acentos e um fundo com
+     texto branco). Sem esta definição o `var()` caía para `unset`: "Diário
+     Matheus" ficava sem cor e o bloco de fundo ficava transparente. */
+  --brand-forest: #166534;     /* Verde floresta (mesmo tom dos gradientes) */
+
+  /* Mapeamento de compatibilidade */
+  --brand-teal: #2e5933;       /* Mapeado para o Verde Musgo principal */
+  --brand-teal-glow: rgba(46, 89, 51, 0.25);
+  --brand-cyan: #3d785a;       /* Eucalipto / Sálvia profunda */
+  --brand-rose: #c25746;       /* Terracota acolhedor (Amor / Casal) */
+  --brand-rose-glow: rgba(194, 87, 70, 0.25);
+  --brand-amber: #d97706;      /* Âmbar mel (Streak / Conquistas) */
+  --brand-indigo: #435b66;     /* Ardósia botânica */
+  --brand-purple: #6b5278;     /* Lavanda seca */
+
+  /* Estados de Validação e Gamificação */
+  --success: #287a36;          /* Verde musgo vibrante */
+  --warning: #d97706;          /* Âmbar */
+  --danger: #dc2626;           /* Vermelho suave */
+  --info: #2b7470;             /* Sálvia azulada */
+
+  /* Borda & Linhas */
+  --border-subtle: rgba(46, 89, 51, 0.12);
+  --border-strong: rgba(46, 89, 51, 0.24);
+  --border-focus: var(--brand-moss);
+
+  /* Sombras Naturais Orgânicas */
+  --shadow-sm: 0 2px 6px rgba(25, 51, 29, 0.05);
+  --shadow-md: 0 4px 16px rgba(25, 51, 29, 0.08);
+  --shadow-lg: 0 10px 28px rgba(25, 51, 29, 0.12);
+  --shadow-glow: 0 0 16px var(--brand-moss-glow);
+
+  /* Tipografia */
+  --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+
+  /* Raios de Arredondamento */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-full: 9999px;
+
+  /* Espaçamentos */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* Transições */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Alturas e Layout */
+  --header-height: 64px;
+  --bottom-nav-height: 70px;
+  --max-content-width: 920px;
+}

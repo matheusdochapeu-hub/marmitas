@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Marmitas & Nutri — Matheus & Scarlet</title>
+
+  <meta name="theme-color" content="#166534" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Marmitas" />
+  <meta name="description" content="Planejador dedicado de marmitas, compras in natura, divisão de carnes Almoço vs Jantar, substituição de carboidratos, hortifrúti semanal e pesagem de potes na balança." />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.0.0" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=1.0.0" />
+  <link rel="shortcut icon" href="./favicon.ico?v=1.0.0" />
+
+  <script src="./js/vendor/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      try {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('js/vendor/pdf.worker.min.js', window.location.href).href;
+      } catch (e) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = './js/vendor/pdf.worker.min.js';
+      }
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+  <script src="./js/vendor/tesseract.min.js"></script>
+
+  <link rel="stylesheet" href="./css/variables.css?v=1.0.0" />
+  <link rel="stylesheet" href="./css/base.css?v=1.0.0" />
+  <link rel="stylesheet" href="./css/components.css?v=1.0.0" />
+  <link rel="stylesheet" href="./css/animations.css?v=1.0.0" />
+  <link rel="stylesheet" href="./nexo-theme.css?v=1.0.0" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Inputs ocultos para Upload de Diário Alimentar (PDF e Foto) -->
+  <input type="file" id="input-nutrition-pdf-matheus" accept=".pdf,application/pdf,.txt,text/plain" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-camera-matheus" accept="image/*" capture="environment" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-gallery-matheus" accept="image/*" style="display: none;" />
+  <input type="file" id="input-nutrition-pdf-scarlet" accept=".pdf,application/pdf,.txt,text/plain" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-camera-scarlet" accept="image/*" capture="environment" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-gallery-scarlet" accept="image/*" style="display: none;" />
+  <input type="file" id="input-import-backup-json" accept=".json,application/json" style="display: none;" />
+
+  <!-- Cabeçalho Principal -->
+  <header class="app-header" style="position: sticky; top: 0; z-index: 40; background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); padding: 0.65rem 1rem;">
+    <div style="max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <span style="font-size: 1.85rem; line-height: 1;">🍱</span>
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.45rem;">
+            <h1 style="font-size: 1.12rem; font-weight: 800; color: var(--brand-forest); margin: 0;">Marmitas & Nutri</h1>
+            <span style="font-size: 0.66rem; font-weight: 800; background: rgba(22, 163, 74, 0.14); color: var(--brand-forest); padding: 0.12rem 0.45rem; border-radius: 999px;">v1.0.0</span>
+          </div>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Matheus & Scarlet • Calculadora In Natura, Potes & Lista de Mercado</p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-header-open-cart" style="font-weight: 800; color: var(--brand-forest); border-color: rgba(22, 163, 74, 0.35);">
+          🛒 Lista (<span id="header-cart-count">0</span>)
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-export-backup" title="Baixar backup JSON">
+          💾 Backup
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-import-backup" title="Importar backup JSON">
+          📂 Restaurar
+        </button>
+        <a href="https://matheusdochapeu-hub.github.io/maracaju88/" class="btn btn-xs btn-secondary" style="text-decoration: none; font-weight: 700;" title="Abrir Casa Maracaju 88">
+          🏡 Maracaju 88
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="app-main" style="max-width: 1120px; margin: 0 auto; padding: 1rem;">
+    <section id="tab-marmitas" class="tab-content active" style="display: block;">
+      <div id="marmitas-main-view"></div>
+      <div id="marmitas-shopping-list-panel" style="margin-top: 1.25rem;"></div>
+    </section>
+  </main>
+
+  <!-- Modal Visualizador de Foto do Diário -->
+  <div id="modal-shopping-photo-viewer" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="shopping-photo-viewer-title">Foto do Diário Alimentar</h3>
+        <button type="button" class="btn-icon" id="btn-close-photo-viewer" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body" style="text-align: center;">
+        <img id="shopping-photo-viewer-img" src="" alt="Diário Alimentar" style="max-width: 100%; max-height: 75vh; border-radius: var(--radius-md); object-fit: contain;" />
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=1.0.0"></script>
+</body>
+</html>

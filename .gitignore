@@ -1,0 +1,12 @@
+# Dependências e caches
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+**/desktop.ini
+*.log
+
+# Backups temporários
+*.bak
+*.tmp
+.cache/

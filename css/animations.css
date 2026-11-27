@@ -1,0 +1,87 @@
+/* ============================================================
+   MARACAJU - ANIMATIONS & CELEBRATION EFFECTS
+   ============================================================ */
+
+@keyframes tabFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translate(-50%, 15px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes pulse-flame {
+  0% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.4)); }
+  50% { transform: scale(1.15) rotate(-3deg); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.8)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.4)); }
+}
+
+@keyframes levelGlow {
+  0% { box-shadow: 0 0 10px rgba(46, 89, 51, 0.4); }
+  50% { box-shadow: 0 0 25px rgba(79, 133, 85, 0.8); }
+  100% { box-shadow: 0 0 10px rgba(46, 89, 51, 0.4); }
+}
+
+@keyframes celebrationScale {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3000;
+}
+
+
+/* ============================================================
+   EFEITO CARROSSEL DE ABAS (SLIDE HORIZONTAL SUAVE)
+   ============================================================ */
+@keyframes carouselSlideInRight {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(36px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes carouselSlideInLeft {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(-36px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tab-content.carousel-slide-right {
+  animation: carouselSlideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tab-content.carousel-slide-left {
+  animation: carouselSlideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-content.carousel-slide-right,
+  .tab-content.carousel-slide-left {
+    animation: none !important;
+    transform: none !important;
+  }
+}
