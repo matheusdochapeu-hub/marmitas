@@ -102,18 +102,31 @@ export function getNutritionState(state) {
     // (evita injeção de atributo no `src` do card, ex.: `x" onerror="...`).
     const isSafePhoto = (value) => typeof value === 'string' &&
       /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(value);
-    const photo = (!isReset && isSafePhoto(custom.photo)) ? custom.photo : '';
+    const pages = (!isReset && Array.isArray(custom.pages))
+      ? custom.pages.filter(isSafePhoto).slice(0, 6)
+      : [];
+    const photo = (!isReset && isSafePhoto(custom.photo))
+      ? custom.photo
+      : (pages[0] || '');
+    if (photo && pages.length === 0) {
+      pages.push(photo);
+    }
     const sourceName = (!isReset && typeof custom.sourceName === 'string') ? custom.sourceName : '';
+    const sourceType = (!isReset && typeof custom.sourceType === 'string')
+      ? custom.sourceType
+      : (/\.pdf$/i.test(sourceName) ? 'pdf' : (photo ? 'image' : ''));
     const rawText = (!isReset && typeof custom.rawText === 'string') ? custom.rawText : '';
 
     return {
       nome: base.nome,
       avatar: base.avatar,
       sourceName,
+      sourceType,
       rawText,
       photo,
+      pages,
       updatedAt: custom.updatedAt || null,
-      isCustom: !isReset && !!(custom.updatedAt || sourceName || rawText || photo || Object.keys(customMeals).length),
+      isCustom: !isReset && !!(custom.updatedAt || sourceName || rawText || photo || pages.length || Object.keys(customMeals).length),
       meals: {
         nome: base.nome,
         avatar: base.avatar,

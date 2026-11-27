@@ -8,6 +8,9 @@ Aplicativo PWA dedicado ao **planejamento de marmitas, cálculo de compras *in n
 
 ## ✨ Funcionalidades Principais
 
+0. **📄🖼️ Upload e Visualizador do Plano Alimentar da Nutricionista (PDF ou Imagem)**:
+   - Permite subir o plano alimentar prescrito pela nutricionista para **Matheus** e **Scarlet** diretamente em **PDF (`.pdf`)** ou **Imagem/Foto (`.png`, `.jpg`, `.webp`, print ou câmera)** via botão ou *Drag & Drop*.
+   - Renderiza as páginas do PDF como imagens para leitura em tela cheia (com zoom e paginação) e extrai automaticamente as refeições (`Manhã`, `Almoço`, `Tarde`, `Noite`) e gramaturas (com fallback automático de **OCR Tesseract.js** para imagens, fotos e PDFs escaneados).
 1. **⚖️ Calculadora *In Natura* por Período (`7`, `15`, `30` ou `N` dias) e por Escopo**:
    - **🌟 Dia Todo**: Calcula café da manhã, marmitas de almoço, lanche da tarde e jantar.
    - **🍱 Só Marmitas de Almoço**: Calcula exclusivamente as carnes, carboidratos e legumes das marmitas.

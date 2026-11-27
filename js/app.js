@@ -22,7 +22,7 @@ import {
   parseNutritionDiaryText
 } from './nutrition.js';
 import { playTaskCompleteSound, playSubtleClick } from './audio.js';
-import { extractTextFromPdfFile } from './pdf-parser.js';
+import { extractTextFromPdfFile, extractPdfTextAndPreviews } from './pdf-parser.js';
 
 const STORAGE_KEY = 'MARMITAS_NUTRI_STATE_v1';
 const MARACAJU_SHARED_KEY = 'MARACAJU_STATE_v1';
@@ -112,6 +112,127 @@ export function showToast(message, type = 'info', duration = 3000) {
   setTimeout(() => toast.remove(), duration);
 }
 
+function renderNutritionPlanUploadSection(nutritionState, activePerson = 'casal') {
+  const people = [
+    {
+      key: 'matheus',
+      data: nutritionState.matheus,
+      label: 'Matheus',
+      avatar: '👨‍💻',
+      accent: 'var(--brand-forest)',
+      border: 'rgba(22, 163, 74, 0.3)',
+      softBg: 'rgba(22, 163, 74, 0.06)'
+    },
+    {
+      key: 'scarlet',
+      data: nutritionState.scarlet,
+      label: 'Scarlet',
+      avatar: '👩‍💼',
+      accent: '#0f766e',
+      border: 'rgba(13, 148, 136, 0.3)',
+      softBg: 'rgba(13, 148, 136, 0.06)'
+    }
+  ].filter(p => activePerson === 'casal' || activePerson === p.key);
+
+  return `
+    <div id="nutrition-plan-upload-section" class="dash-card" style="padding: 1rem; border: 1.5px solid rgba(22, 163, 74, 0.32); background: linear-gradient(180deg, rgba(22, 163, 74, 0.04), var(--bg-card)); margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+        <div>
+          <h3 style="font-size: 1rem; font-weight: 800; color: var(--brand-forest); margin: 0; display: flex; align-items: center; gap: 0.4rem;">
+            <span>📄🖼️</span> Plano Alimentar da Nutricionista (PDF ou Imagem)
+          </h3>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0.12rem 0 0;">
+            Suba o arquivo <strong>PDF</strong> ou <strong>foto/print</strong> do plano alimentar. O app salva o documento original para consulta e extrai as gramas das refeições automaticamente.
+          </p>
+        </div>
+        <span style="font-size: 0.68rem; font-weight: 800; color: var(--brand-forest); background: rgba(22, 163, 74, 0.12); padding: 0.2rem 0.55rem; border-radius: var(--radius-full);">
+          ✨ Suporta PDF, Print, Galeria, Câmera & OCR
+        </span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr)); gap: 0.75rem;">
+        ${people.map(p => {
+          const pd = p.data;
+          const pagesCount = Array.isArray(pd.pages) ? pd.pages.length : (pd.photo ? 1 : 0);
+          const isPdf = pd.sourceType === 'pdf' || /\.pdf$/i.test(pd.sourceName || '');
+          const typeLabel = isPdf
+            ? `📄 PDF${pagesCount > 1 ? ` (${pagesCount} págs)` : ''}`
+            : (pd.photo ? '🖼️ Imagem' : '📋 Padrão');
+          const updatedDate = pd.updatedAt
+            ? new Date(pd.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+            : '';
+
+          return `
+            <div data-plan-dropzone="${p.key}" style="background: var(--bg-card); border: 1.5px dashed ${p.border}; border-radius: var(--radius-md); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; transition: all 0.15s ease;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <span style="font-size: 1.25rem;">${p.avatar}</span>
+                  <div>
+                    <strong style="font-size: 0.9rem; color: ${p.accent};">Plano de ${p.label}</strong>
+                    <div style="font-size: 0.68rem; color: var(--text-muted);">
+                      ${pd.isCustom
+                        ? `${escapeHtml(pd.sourceName || 'Plano personalizado')}${updatedDate ? ` • ${updatedDate}` : ''}`
+                        : 'Usando cardápio padrão prescrito pela Nutri'}
+                    </div>
+                  </div>
+                </div>
+                <span style="font-size: 0.68rem; font-weight: 800; color: ${p.accent}; background: ${p.softBg}; padding: 0.16rem 0.5rem; border-radius: var(--radius-full);">
+                  ${typeLabel}
+                </span>
+              </div>
+
+              ${pd.photo ? `
+                <div style="display: flex; align-items: center; gap: 0.65rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.5rem;">
+                  <img src="${pd.photo}" alt="Preview do plano de ${p.label}" data-marmitas-view-photo="${p.key}" style="width: 58px; height: 58px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid ${p.border}; cursor: pointer; flex-shrink: 0;" title="Toque para abrir o plano em tela cheia" />
+                  <div style="flex: 1; min-width: 0;">
+                    <div style="font-size: 0.76rem; font-weight: 800; color: ${p.accent}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                      ${isPdf ? '📄 PDF do Plano Anexado' : '🖼️ Imagem do Plano Anexada'}
+                    </div>
+                    <div style="font-size: 0.68rem; color: var(--text-muted); margin-bottom: 0.3rem;">
+                      ${pagesCount > 1 ? `${pagesCount} páginas renderizadas • ` : ''}Toque para ler em tela cheia ou dar zoom
+                    </div>
+                    <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+                      <button type="button" class="btn btn-xs btn-primary" data-marmitas-view-photo="${p.key}" style="font-size: 0.68rem; padding: 0.16rem 0.5rem; font-weight: 800;">
+                        👁️ Abrir Plano (${isPdf ? 'PDF' : 'Imagem'})
+                      </button>
+                      <button type="button" class="btn btn-xs btn-secondary" data-marmitas-edit-diary="${p.key}" style="font-size: 0.68rem; padding: 0.16rem 0.5rem; font-weight: 700;">
+                        📝 Revisar Gramas
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div data-pick-file="input-nutrition-any-${p.key}" style="background: ${p.softBg}; border: 1px dashed ${p.border}; border-radius: var(--radius-sm); padding: 0.6rem; text-align: center; cursor: pointer;">
+                  <div style="font-size: 0.76rem; font-weight: 800; color: ${p.accent};">📤 Toque ou arraste o PDF ou Imagem do plano de ${p.label}</div>
+                  <div style="font-size: 0.67rem; color: var(--text-muted); margin-top: 0.1rem;">Aceita arquivo .PDF, foto da câmera ou print/imagem da galeria</div>
+                </div>
+              `}
+
+              <div style="display: flex; gap: 0.32rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-xs btn-primary" data-pick-file="input-nutrition-any-${p.key}" style="font-weight: 800; flex: 1; justify-content: center;">
+                  📤 Subir PDF ou Imagem
+                </button>
+                <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-pdf-${p.key}" style="font-weight: 700;" title="Escolher arquivo PDF">
+                  📄 PDF
+                </button>
+                <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-photo-gallery-${p.key}" style="font-weight: 700;" title="Escolher imagem ou print da galeria">
+                  🖼️ Imagem
+                </button>
+                <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-photo-camera-${p.key}" style="font-weight: 700;" title="Tirar foto com a câmera">
+                  📸 Câmera
+                </button>
+                <button type="button" class="btn btn-xs btn-secondary" data-marmitas-edit-diary="${p.key}" style="font-weight: 700;" title="Colar texto ou editar refeições">
+                  📝 Editar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
 function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
   const m = personData.meals;
   const isRawOpen = !!expandedRaw[personKey];
@@ -124,8 +245,11 @@ function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
     ? `✅ ${personData.sourceName ? escapeHtml(personData.sourceName) : 'Personalizado'}${updatedDate ? ` (${updatedDate})` : ''}`
     : '📋 Cardápio padrão da Nutri';
 
+  const pagesCount = Array.isArray(personData.pages) ? personData.pages.length : (personData.photo ? 1 : 0);
+  const isPdf = personData.sourceType === 'pdf' || /\.pdf$/i.test(personData.sourceName || '');
+
   return `
-    <div style="background: var(--bg-card); border: 1px solid ${theme.border}; border-radius: var(--radius-md); padding: 0.85rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 0.65rem;">
+    <div data-plan-dropzone="${personKey}" style="background: var(--bg-card); border: 1px solid ${theme.border}; border-radius: var(--radius-md); padding: 0.85rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 0.65rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.45rem;">
         <div style="display: flex; align-items: center; gap: 0.4rem;">
           <span style="font-size: 1.25rem;">${theme.avatar}</span>
@@ -140,15 +264,26 @@ function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
         <button type="button" class="btn btn-xs ${isQuickEditOpen ? 'btn-primary' : 'btn-secondary'}" data-marmitas-quick-edit="${personKey}" style="font-weight: 800; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
           ⚡ ${isQuickEditOpen ? 'Fechar Edição' : 'Editar Gramas / Substituir'}
         </button>
+        <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-any-${personKey}" style="font-weight: 800; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem; color: ${theme.accent};">
+          📤 PDF / Imagem
+        </button>
         <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-pdf-${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
-          📄 Subir PDF
+          📄 PDF
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-photo-gallery-${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
+          🖼️ Imagem
         </button>
         <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-photo-camera-${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
           📸 Câmera
         </button>
-        <button type="button" class="btn btn-xs btn-secondary" data-pick-file="input-nutrition-photo-gallery-${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
-          🖼️ Foto
+        <button type="button" class="btn btn-xs btn-secondary" data-marmitas-edit-diary="${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
+          📝 Colar Texto
         </button>
+        ${personData.photo ? `
+          <button type="button" class="btn btn-xs btn-secondary" data-marmitas-view-photo="${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
+            👁️ Ver ${isPdf ? 'PDF' : 'Imagem'}
+          </button>
+        ` : ''}
         ${personData.rawText ? `
           <button type="button" class="btn btn-xs btn-secondary" data-marmitas-toggle-raw="${personKey}" style="font-weight: 700; border-radius: var(--radius-sm); padding: 0.28rem 0.55rem;">
             ${isRawOpen ? '🙈 Ocultar Texto' : '👁️ Ver Texto'}
@@ -160,6 +295,18 @@ function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
           </button>
         ` : ''}
       </div>
+
+      ${personData.photo ? `
+        <button type="button" data-marmitas-view-photo="${personKey}" style="display: flex; align-items: center; gap: 0.6rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; cursor: pointer; text-align: left; width: 100%;">
+          <img src="${personData.photo}" alt="Plano alimentar de ${theme.label}" style="width: 46px; height: 46px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid ${theme.border}; flex-shrink: 0;" />
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 0.76rem; font-weight: 800; color: ${theme.accent};">
+              ${isPdf ? `📄 PDF do Plano Alimentar anexado${pagesCount > 1 ? ` (${pagesCount} páginas)` : ''}` : '🖼️ Imagem do Plano Alimentar anexada'}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-muted);">Toque para ampliar e consultar o documento original da nutricionista</div>
+          </div>
+        </button>
+      ` : ''}
 
       <div style="display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.78rem;">
         <div><strong>🌅 Manhã:</strong> <span style="color: var(--text-secondary);">${escapeHtml(m.manha.descricao)}</span></div>
@@ -174,6 +321,13 @@ function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
         <div data-quick-edit-box="${personKey}" style="background: var(--bg-surface); border: 1px solid ${theme.border}; border-radius: var(--radius-sm); padding: 0.7rem; display: flex; flex-direction: column; gap: 0.55rem;">
           <div style="font-size: 0.74rem; font-weight: 800; color: ${theme.accent};">
             ⚡ Edição Rápida (${theme.label}) — Altere gramas ou substitua alimentos
+          </div>
+          <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-xs btn-secondary" data-marmitas-quick-preset="${personKey}:arroz_padrao" style="font-size: 0.68rem; font-weight: 700;">🍚 Arroz tradicional</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-marmitas-quick-preset="${personKey}:trocar_macarrao" style="font-size: 0.68rem; font-weight: 700;">🍝 Trocar p/ Macarrão</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-marmitas-quick-preset="${personKey}:trocar_batata" style="font-size: 0.68rem; font-weight: 700;">🍠 Trocar p/ Batata-Doce</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-marmitas-quick-preset="${personKey}:manha_ovos" style="font-size: 0.68rem; font-weight: 700;">🥚 Manhã c/ 2 Ovos</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-marmitas-quick-preset="${personKey}:manha_queijo" style="font-size: 0.68rem; font-weight: 700;">🧀 Manhã c/ Queijo (40g)</button>
           </div>
           <div style="background: var(--bg-card); padding: 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
             <div style="font-size: 0.7rem; font-weight: 800; color: var(--brand-forest); margin-bottom: 0.35rem;">🍽️ Almoço (Marmita — Peso Pronto/Cozido por Pote)</div>
@@ -252,6 +406,13 @@ function renderPersonDiaryCard(personKey, personData, theme, expandedRaw = {}) {
               💾 Salvar Cardápio de ${theme.label}
             </button>
           </div>
+        </div>
+      ` : ''}
+
+      ${(isRawOpen && personData.rawText) ? `
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.65rem; max-height: 220px; overflow-y: auto;">
+          <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Texto importado da nutricionista (${theme.label}):</div>
+          <pre style="margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 0.74rem; color: var(--text-secondary); line-height: 1.4;">${escapeHtml(personData.rawText)}</pre>
         </div>
       ` : ''}
     </div>
@@ -372,6 +533,8 @@ export function renderMarmitasTab(appState = state, activePerson = currentMarmit
         </div>
       </div>
     </div>
+
+    ${renderNutritionPlanUploadSection(nutritionState, activePerson)}
 
     <!-- Calculadora In Natura -->
     <div class="dash-card" style="padding: 1rem; border: 1px solid var(--border-subtle); margin-bottom: 1rem;">
@@ -1019,6 +1182,589 @@ function upsertShoppingItems(itemsToSend, toastMsg) {
   showToast(toastMsg, 'success', 3500);
 }
 
+function compressImageFile(file, maxWidth = 1280, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+      reject(new Error('O arquivo selecionado não é uma imagem válida.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Não foi possível decodificar a imagem.'));
+      img.onload = () => {
+        const maxDim = maxWidth || 1280;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageFromSource(source) {
+  return new Promise((resolve, reject) => {
+    if (!source) {
+      reject(new Error('Imagem não fornecida.'));
+      return;
+    }
+    const isStringUrl = typeof source === 'string';
+    const url = isStringUrl ? source : URL.createObjectURL(source);
+    const img = new Image();
+    let settled = false;
+    const finish = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!isStringUrl) {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }
+      fn(arg);
+    };
+    const timer = setTimeout(() => finish(reject, new Error('Tempo esgotado ao carregar a imagem.')), 12000);
+    img.onload = () => finish(resolve, img);
+    img.onerror = () => finish(reject, new Error('Não foi possível abrir a imagem.'));
+    img.src = url;
+  });
+}
+
+async function preprocessImageForOcr(blobOrDataUrl) {
+  if (!blobOrDataUrl) return blobOrDataUrl;
+  try {
+    const img = await loadImageFromSource(blobOrDataUrl);
+    const origW = img.naturalWidth || img.width;
+    const origH = img.naturalHeight || img.height;
+
+    let scale = 1.0;
+    if (origW < 900) {
+      scale = Math.min(2.5, 1200 / origW);
+    } else if (origW > 1650) {
+      scale = 1650 / origW;
+    }
+
+    const w = Math.round(origW * scale);
+    const h = Math.round(origH * scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    let minLum = 255;
+    let maxLum = 0;
+    for (let i = 0; i < d.length; i += 16) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      if (lum < minLum) minLum = lum;
+      if (lum > maxLum) maxLum = lum;
+    }
+    const range = Math.max(25, maxLum - minLum);
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const val = Math.max(0, Math.min(255, Math.round(((lum - minLum) / range) * 255)));
+      d[i] = val;
+      d[i + 1] = val;
+      d[i + 2] = val;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    const processedBlob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+    return processedBlob || blobOrDataUrl;
+  } catch (e) {
+    return blobOrDataUrl;
+  }
+}
+
+async function loadTesseractOcr() {
+  if (window.Tesseract) return window.Tesseract;
+  return new Promise((resolve, reject) => {
+    let attempts = 0;
+    const check = setInterval(() => {
+      attempts++;
+      if (window.Tesseract) {
+        clearInterval(check);
+        resolve(window.Tesseract);
+      } else if (attempts > 50) {
+        clearInterval(check);
+        const script = document.createElement('script');
+        script.src = './js/vendor/tesseract.min.js';
+        script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract não encontrado.'));
+        script.onerror = () => reject(new Error('Não foi possível carregar o módulo OCR.'));
+        document.head.appendChild(script);
+      }
+    }, 50);
+  });
+}
+
+async function recognizeWithTesseract(imageSource, statusCallback, docLabel = 'plano alimentar') {
+  const Tesseract = await loadTesseractOcr();
+  let worker = null;
+  let workerUrl = './js/vendor/tesseract-worker.min.js';
+  try {
+    workerUrl = new URL('js/vendor/tesseract-worker.min.js', window.location.href).href;
+  } catch (e) {}
+
+  const workerOptions = {
+    workerPath: workerUrl,
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1',
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast',
+    logger: (m) => {
+      if (statusCallback && m && m.status) {
+        if (m.status === 'recognizing text') {
+          const p = m.progress != null ? Math.round(m.progress * 100) : 0;
+          statusCallback(`🔍 Lendo texto do ${docLabel} (${p}%)...`);
+        } else if (m.status.includes('loading') || m.status.includes('downloading')) {
+          statusCallback('⏳ Preparando leitor OCR...');
+        }
+      }
+    }
+  };
+
+  try {
+    worker = await Tesseract.createWorker('por', 1, workerOptions);
+    await worker.setParameters({ tessedit_pageseg_mode: '6' });
+  } catch (errPor) {
+    try {
+      worker = await Tesseract.createWorker('eng', 1, workerOptions);
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
+    } catch (errEng) {
+      worker = await Tesseract.createWorker('eng', 1);
+    }
+  }
+
+  try {
+    const ret = await worker.recognize(imageSource);
+    return (ret && ret.data && ret.data.text) ? ret.data.text : '';
+  } finally {
+    if (worker) {
+      try { await worker.terminate(); } catch (e) {}
+    }
+  }
+}
+
+let pendingNutritionPhotoDataUrl = '';
+let pendingNutritionPages = [];
+let currentViewerPages = [];
+let currentViewerPageIdx = 0;
+let currentViewerZoomed = false;
+
+function openModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (!el) return;
+  el.style.display = 'flex';
+  el.classList.add('active');
+}
+
+function closeModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (!el) return;
+  el.classList.remove('active');
+  el.style.display = 'none';
+}
+
+function openPlanPhotoViewer(personKey, initialPageIdx = 0, overridePages = null, overrideTitle = '') {
+  const ns = getNutritionState(state);
+  const pd = ns[personKey === 'scarlet' ? 'scarlet' : 'matheus'];
+  const label = personKey === 'scarlet' ? 'Scarlet' : 'Matheus';
+  const pages = Array.isArray(overridePages) && overridePages.length > 0
+    ? overridePages
+    : (Array.isArray(pd.pages) && pd.pages.length > 0 ? pd.pages : (pd.photo ? [pd.photo] : []));
+
+  if (pages.length === 0) {
+    showToast('Nenhum PDF ou imagem anexada para visualizar.', 'info');
+    return;
+  }
+
+  currentViewerPages = pages;
+  currentViewerPageIdx = Math.max(0, Math.min(pages.length - 1, initialPageIdx || 0));
+  currentViewerZoomed = false;
+
+  const titleEl = document.getElementById('shopping-photo-viewer-title');
+  if (titleEl) {
+    const srcName = overrideTitle || pd.sourceName || `Plano de ${label}`;
+    titleEl.textContent = `📄 Plano Alimentar — ${label} (${srcName})`;
+  }
+
+  updatePhotoViewerPage();
+  openModal('modal-shopping-photo-viewer');
+}
+
+function updatePhotoViewerPage() {
+  const imgEl = document.getElementById('shopping-photo-viewer-img');
+  const pagEl = document.getElementById('photo-viewer-pagination');
+  const indEl = document.getElementById('photo-viewer-page-indicator');
+  const prevBtn = document.getElementById('btn-photo-viewer-prev');
+  const nextBtn = document.getElementById('btn-photo-viewer-next');
+  const dlBtn = document.getElementById('btn-photo-viewer-download');
+  const zoomBtn = document.getElementById('btn-photo-viewer-zoom');
+
+  const currentSrc = currentViewerPages[currentViewerPageIdx] || '';
+  if (imgEl) {
+    imgEl.src = currentSrc;
+    imgEl.style.maxWidth = currentViewerZoomed ? 'none' : '100%';
+    imgEl.style.width = currentViewerZoomed ? '155%' : 'auto';
+  }
+  if (zoomBtn) {
+    zoomBtn.textContent = currentViewerZoomed ? '🔍 Ajustar Tela' : '🔍 Zoom +';
+  }
+  if (dlBtn) {
+    dlBtn.href = currentSrc;
+    dlBtn.download = `plano-alimentar-pagina-${currentViewerPageIdx + 1}.jpg`;
+  }
+  if (pagEl) {
+    if (currentViewerPages.length > 1) {
+      pagEl.style.display = 'flex';
+      if (indEl) indEl.textContent = `Página ${currentViewerPageIdx + 1} de ${currentViewerPages.length}`;
+      if (prevBtn) prevBtn.disabled = currentViewerPageIdx <= 0;
+      if (nextBtn) nextBtn.disabled = currentViewerPageIdx >= currentViewerPages.length - 1;
+    } else {
+      pagEl.style.display = 'none';
+    }
+  }
+}
+
+function setDiaryModalPhotoPreview(photoUrl = '', pages = [], sourceType = '', sourceName = '') {
+  const cleanPages = Array.isArray(pages) && pages.length > 0 ? pages : (photoUrl ? [photoUrl] : []);
+  pendingNutritionPhotoDataUrl = cleanPages[0] || photoUrl || '';
+  pendingNutritionPages = cleanPages;
+
+  const box = document.getElementById('nutrition-diary-photo-preview-container');
+  const img = document.getElementById('nutrition-diary-photo-preview-img');
+  const badge = document.getElementById('nutrition-diary-preview-badge');
+  const thumbs = document.getElementById('nutrition-diary-preview-thumbs');
+
+  if (!box || !img) return;
+
+  if (pendingNutritionPhotoDataUrl) {
+    img.src = pendingNutritionPhotoDataUrl;
+    box.style.display = 'block';
+    const isPdf = sourceType === 'pdf' || /\.pdf$/i.test(sourceName || '');
+    if (badge) {
+      badge.textContent = isPdf
+        ? `📄 PDF anexado${sourceName ? `: ${sourceName}` : ''}${cleanPages.length > 1 ? ` (${cleanPages.length} páginas)` : ''}`
+        : `🖼️ Imagem anexada${sourceName ? `: ${sourceName}` : ''}`;
+    }
+    if (thumbs) {
+      if (cleanPages.length > 1) {
+        thumbs.innerHTML = cleanPages.map((pg, idx) => `
+          <button type="button" class="btn btn-xs btn-secondary" data-modal-preview-page="${idx}" style="padding: 0.15rem 0.45rem; font-size: 0.68rem; font-weight: 700;">
+            Pág. ${idx + 1}
+          </button>
+        `).join('');
+      } else {
+        thumbs.innerHTML = '';
+      }
+    }
+  } else {
+    img.src = '';
+    box.style.display = 'none';
+    if (thumbs) thumbs.innerHTML = '';
+  }
+}
+
+function setDiaryFeedback(message, type = 'info') {
+  const fb = document.getElementById('nutrition-diary-parse-feedback');
+  if (!fb) return;
+  fb.textContent = message || '';
+  fb.style.color = type === 'error' ? '#b91c1c' : (type === 'success' ? '#15803d' : '#0f766e');
+}
+
+function updateModalPersonTabsUI(personKey) {
+  const btnM = document.getElementById('btn-modal-switch-matheus');
+  const btnS = document.getElementById('btn-modal-switch-scarlet');
+  if (btnM) {
+    btnM.className = `btn btn-xs ${personKey === 'matheus' ? 'btn-primary' : 'btn-secondary'}`;
+  }
+  if (btnS) {
+    btnS.className = `btn btn-xs ${personKey === 'scarlet' ? 'btn-primary' : 'btn-secondary'}`;
+  }
+}
+
+function fillDiaryModalFields(meals, rawText = '', sourceName = '', feedbackMsg = '', photoUrl = undefined, pages = undefined, sourceType = '') {
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val !== undefined && val !== null ? String(val) : '';
+  };
+
+  setVal('nutrition-diary-source-name', sourceName || '');
+  setVal('nutrition-diary-source-type', sourceType || '');
+  setVal('nutrition-diary-raw-text', rawText || '');
+
+  if (photoUrl !== undefined || pages !== undefined) {
+    setDiaryModalPhotoPreview(photoUrl || '', pages || [], sourceType, sourceName);
+  }
+
+  setVal('nutri-manha-desc', meals?.manha?.descricao || '');
+  setVal('nutri-manha-paes', meals?.manha?.paes ?? 0);
+  setVal('nutri-manha-frutas', meals?.manha?.frutas ?? 0);
+  setVal('nutri-manha-ovos', meals?.manha?.ovos ?? 0);
+  setVal('nutri-manha-queijo', meals?.manha?.queijoG ?? 0);
+  setVal('nutri-manha-requeijao', meals?.manha?.requeijaoG ?? 0);
+
+  setVal('nutri-almoco-desc', meals?.almoco?.descricao || '');
+  setVal('nutri-almoco-arroz', meals?.almoco?.arrozProntoG ?? 0);
+  setVal('nutri-almoco-feijao', meals?.almoco?.feijaoProntoG ?? 0);
+  setVal('nutri-almoco-carne', meals?.almoco?.carneProntaG ?? 0);
+  setVal('nutri-almoco-macarrao', meals?.almoco?.macarraoProntoG ?? 0);
+  setVal('nutri-almoco-batata', meals?.almoco?.batataDoceProntaG ?? 0);
+  setVal('nutri-almoco-legumes', meals?.almoco?.legumesProntoG ?? 0);
+
+  setVal('nutri-tarde-desc', meals?.tarde?.descricao || '');
+  setVal('nutri-tarde-frutas', meals?.tarde?.frutas ?? 0);
+  setVal('nutri-tarde-yopro', meals?.tarde?.yopro ?? 0);
+  setVal('nutri-tarde-whey', meals?.tarde?.wheyG ?? 0);
+  setVal('nutri-tarde-leite', meals?.tarde?.leiteEmPoG ?? 0);
+
+  setVal('nutri-noite-desc', meals?.noite?.descricao || '');
+  setVal('nutri-noite-paes', meals?.noite?.paes ?? 0);
+  setVal('nutri-noite-carne', meals?.noite?.carneProntaG ?? 0);
+
+  setDiaryFeedback(feedbackMsg || '', /^✅/.test(feedbackMsg || '') ? 'success' : (/^⚠️/.test(feedbackMsg || '') ? 'error' : 'info'));
+}
+
+function openNutritionDiaryModal(person, parsedOverride = null, sourceOverride = null, feedbackMsg = '', photoOverride = undefined, pagesOverride = undefined, sourceTypeOverride = '') {
+  const personKey = person === 'scarlet' ? 'scarlet' : 'matheus';
+  const label = personKey === 'scarlet' ? 'Scarlet' : 'Matheus';
+  const avatar = personKey === 'scarlet' ? '👩‍💼' : '👨‍💻';
+
+  const titleEl = document.getElementById('nutrition-diary-modal-title');
+  if (titleEl) titleEl.textContent = `${avatar} Plano Alimentar — ${label}`;
+
+  const personInput = document.getElementById('nutrition-diary-person');
+  if (personInput) personInput.value = personKey;
+
+  updateModalPersonTabsUI(personKey);
+
+  const current = getNutritionState(state)[personKey];
+  const resolvedPhoto = photoOverride !== undefined ? photoOverride : (current.photo || '');
+  const resolvedPages = pagesOverride !== undefined ? pagesOverride : (current.pages || (resolvedPhoto ? [resolvedPhoto] : []));
+  const resolvedType = sourceTypeOverride || current.sourceType || '';
+
+  if (parsedOverride) {
+    fillDiaryModalFields(
+      parsedOverride.meals,
+      parsedOverride.rawText,
+      sourceOverride || '',
+      feedbackMsg,
+      resolvedPhoto,
+      resolvedPages,
+      resolvedType
+    );
+  } else {
+    fillDiaryModalFields(
+      current.meals,
+      current.rawText || '',
+      current.sourceName || '',
+      feedbackMsg,
+      resolvedPhoto,
+      resolvedPages,
+      resolvedType
+    );
+  }
+
+  openModal('modal-nutrition-diary');
+}
+
+function persistUploadedNutritionPlan(personKey, { sourceName, sourceType, rawText, photo, pages, meals }) {
+  if (!state.nutrition || typeof state.nutrition !== 'object') {
+    state.nutrition = {};
+  }
+  const cleanPages = Array.isArray(pages) && pages.length > 0 ? pages : (photo ? [photo] : []);
+  state.nutrition[personKey] = {
+    sourceName: sourceName || 'Plano da Nutri',
+    sourceType: sourceType || 'pdf',
+    rawText: String(rawText || '').slice(0, 6000),
+    photo: cleanPages[0] || photo || '',
+    pages: cleanPages,
+    updatedAt: new Date().toISOString(),
+    meals
+  };
+  saveAppState(state);
+  renderMarmitasTab();
+}
+
+async function handleNutritionFileUpload(file, personKey) {
+  if (!file) return;
+  const pk = personKey === 'scarlet' ? 'scarlet' : 'matheus';
+  const label = pk === 'scarlet' ? 'Scarlet' : 'Matheus';
+  showToast(`⏳ Lendo PDF do plano alimentar de ${label}...`, 'info', 2500);
+
+  try {
+    let extractedText = '';
+    let pageImages = [];
+    const isTxt = file.type === 'text/plain' || /\.txt$/i.test(file.name || '');
+
+    if (isTxt) {
+      extractedText = await file.text();
+    } else {
+      const pdfRes = await extractPdfTextAndPreviews(file, { maxPreviewPages: 4, maxWidth: 1240, quality: 0.82 });
+      extractedText = pdfRes.text || '';
+      pageImages = Array.isArray(pdfRes.pageImages) ? pdfRes.pageImages : [];
+
+      // Se o PDF for escaneado (sem camada de texto selecionável), roda OCR na 1ª página renderizada!
+      if (!extractedText.trim() && pageImages.length > 0) {
+        openNutritionDiaryModal(
+          pk,
+          null,
+          file.name || 'Plano.pdf',
+          '🔍 PDF escaneado detectado! Lendo texto da imagem do PDF via OCR...',
+          pageImages[0],
+          pageImages,
+          'pdf'
+        );
+        try {
+          const preprocessed = await preprocessImageForOcr(pageImages[0]);
+          extractedText = await recognizeWithTesseract(
+            preprocessed,
+            (msg) => setDiaryFeedback(msg, 'info'),
+            'PDF do plano alimentar'
+          );
+        } catch (ocrErr) {
+          console.warn('[Marmitas] OCR de PDF escaneado falhou:', ocrErr);
+        }
+      }
+    }
+
+    const parsed = parseNutritionDiaryText(extractedText, pk);
+    const previewPhoto = pageImages[0] || '';
+
+    // Salva imediatamente no estado para que o PDF e suas páginas fiquem disponíveis mesmo se fechar o modal
+    persistUploadedNutritionPlan(pk, {
+      sourceName: file.name || 'Plano.pdf',
+      sourceType: isTxt ? 'text' : 'pdf',
+      rawText: parsed.rawText || extractedText,
+      photo: previewPhoto,
+      pages: pageImages,
+      meals: parsed.meals
+    });
+
+    const feedback = parsed.detectedMealsCount > 0
+      ? `✅ PDF importado e salvo (${file.name}): ${parsed.detectedMealsCount} refeições identificadas automaticamente! Confira abaixo se quiser ajustar alguma grama.`
+      : `📄 PDF anexado e salvo (${file.name})! ${pageImages.length > 0 ? 'As páginas estão prontas para leitura visual.' : ''} Revise ou ajuste as gramas abaixo se desejar.`;
+
+    openNutritionDiaryModal(pk, parsed, file.name || 'PDF importado', feedback, previewPhoto, pageImages, isTxt ? 'text' : 'pdf');
+    showToast(`✅ Plano em PDF de ${label} salvo com sucesso!`, 'success', 3500);
+  } catch (err) {
+    console.error('[Marmitas] Erro ao ler PDF do plano alimentar:', err);
+    showToast(err.message || 'Não foi possível ler o PDF. Você pode enviar uma imagem/print ou colar o texto.', 'error', 4500);
+    openNutritionDiaryModal(pk, null, file.name || '', '⚠️ Não foi possível extrair texto automático deste PDF. Envie um print/imagem ou cole o texto abaixo.');
+  }
+}
+
+async function handleNutritionPhotoUpload(file, personKey) {
+  if (!file) return;
+  const pk = personKey === 'scarlet' ? 'scarlet' : 'matheus';
+  const label = pk === 'scarlet' ? 'Scarlet' : 'Matheus';
+  showToast(`🖼️ Processando imagem do plano de ${label}...`, 'info', 2500);
+
+  let compressedPhoto = '';
+  try {
+    compressedPhoto = await compressImageFile(file, 1280, 0.82);
+  } catch (imgErr) {
+    console.warn('[Marmitas] Falha ao comprimir imagem do plano:', imgErr);
+  }
+
+  const currentPerson = getNutritionState(state)[pk];
+  // Salva a imagem imediatamente no estado para garantir que o anexo visual já fique disponível
+  if (compressedPhoto) {
+    persistUploadedNutritionPlan(pk, {
+      sourceName: file.name || 'Imagem do Plano',
+      sourceType: 'image',
+      rawText: currentPerson.rawText || '',
+      photo: compressedPhoto,
+      pages: [compressedPhoto],
+      meals: currentPerson.meals
+    });
+  }
+
+  openNutritionDiaryModal(
+    pk,
+    null,
+    file.name || 'Imagem do Plano',
+    '🔍 Imagem anexada e salva! Lendo texto da imagem (OCR)...',
+    compressedPhoto,
+    compressedPhoto ? [compressedPhoto] : [],
+    'image'
+  );
+
+  try {
+    const preprocessed = await preprocessImageForOcr(file);
+    const ocrText = await recognizeWithTesseract(
+      preprocessed,
+      (msg) => setDiaryFeedback(msg, 'info'),
+      'plano alimentar'
+    );
+
+    if (ocrText && ocrText.trim().length >= 12) {
+      const parsed = parseNutritionDiaryText(ocrText, pk);
+      persistUploadedNutritionPlan(pk, {
+        sourceName: file.name || 'Imagem do Plano',
+        sourceType: 'image',
+        rawText: parsed.rawText || ocrText.trim(),
+        photo: compressedPhoto,
+        pages: compressedPhoto ? [compressedPhoto] : [],
+        meals: parsed.meals
+      });
+
+      const feedback = parsed.detectedMealsCount > 0
+        ? `✅ Imagem lida e salva! ${parsed.detectedMealsCount} refeições identificadas automaticamente. Confira os valores abaixo!`
+        : '🖼️ Imagem anexada e texto extraído! Revise as quantidades abaixo e clique em Salvar se ajustar algo.';
+
+      fillDiaryModalFields(
+        parsed.meals,
+        ocrText.trim(),
+        file.name || 'Imagem do Plano',
+        feedback,
+        compressedPhoto,
+        compressedPhoto ? [compressedPhoto] : [],
+        'image'
+      );
+      showToast(`✅ Plano em imagem de ${label} importado!`, 'success', 3500);
+    } else {
+      setDiaryFeedback('🖼️ Imagem do plano salva para consulta! Ajuste as gramas abaixo se desejar alterar a calculadora.', 'info');
+      showToast(`✅ Imagem do plano de ${label} anexada!`, 'success', 3000);
+    }
+  } catch (errOcr) {
+    console.warn('[Marmitas] OCR da imagem falhou (imagem mantida):', errOcr);
+    setDiaryFeedback('🖼️ Imagem salva no plano! Não foi possível ler o texto automaticamente; ajuste os campos abaixo se necessário.', 'info');
+  }
+}
+
+async function handleNutritionAnyFileUpload(file, personKey) {
+  if (!file) return;
+  const type = String(file.type || '').toLowerCase();
+  const name = String(file.name || '').toLowerCase();
+  if (type.startsWith('image/') || /\.(?:png|jpe?g|webp|gif|bmp|heic)$/i.test(name)) {
+    await handleNutritionPhotoUpload(file, personKey);
+  } else {
+    await handleNutritionFileUpload(file, personKey);
+  }
+}
+
 function initEvents() {
   const root = document.getElementById('tab-marmitas');
   if (!root) return;
@@ -1028,6 +1774,80 @@ function initEvents() {
     if (pickBtn) {
       const inputEl = document.getElementById(pickBtn.getAttribute('data-pick-file'));
       if (inputEl) inputEl.click();
+      return;
+    }
+
+    const editDiaryBtn = e.target.closest('[data-marmitas-edit-diary]');
+    if (editDiaryBtn) {
+      const pk = editDiaryBtn.getAttribute('data-marmitas-edit-diary') === 'scarlet' ? 'scarlet' : 'matheus';
+      playSubtleClick(state?.settings?.soundEnabled);
+      openNutritionDiaryModal(pk);
+      return;
+    }
+
+    const viewPhotoBtn = e.target.closest('[data-marmitas-view-photo]');
+    if (viewPhotoBtn) {
+      const pk = viewPhotoBtn.getAttribute('data-marmitas-view-photo') === 'scarlet' ? 'scarlet' : 'matheus';
+      playSubtleClick(state?.settings?.soundEnabled);
+      openPlanPhotoViewer(pk, 0);
+      return;
+    }
+
+    const toggleRawBtn = e.target.closest('[data-marmitas-toggle-raw]');
+    if (toggleRawBtn) {
+      const pk = toggleRawBtn.getAttribute('data-marmitas-toggle-raw') === 'scarlet' ? 'scarlet' : 'matheus';
+      currentMarmitasExpandedRaw[pk] = !currentMarmitasExpandedRaw[pk];
+      playSubtleClick(state?.settings?.soundEnabled);
+      renderMarmitasTab();
+      return;
+    }
+
+    const resetBtn = e.target.closest('[data-marmitas-reset]');
+    if (resetBtn) {
+      const pk = resetBtn.getAttribute('data-marmitas-reset') === 'scarlet' ? 'scarlet' : 'matheus';
+      const label = pk === 'scarlet' ? 'Scarlet' : 'Matheus';
+      if (confirm(`Restaurar o cardápio padrão da nutricionista para ${label}?`)) {
+        if (!state.nutrition) state.nutrition = {};
+        state.nutrition[pk] = { reset: true };
+        saveAppState(state);
+        renderMarmitasTab();
+        showToast(`↩️ Cardápio padrão de ${label} restaurado!`);
+      }
+      return;
+    }
+
+    const quickPresetBtn = e.target.closest('[data-marmitas-quick-preset]');
+    if (quickPresetBtn) {
+      const [pKey, preset] = (quickPresetBtn.getAttribute('data-marmitas-quick-preset') || '').split(':');
+      const pk = pKey === 'scarlet' ? 'scarlet' : 'matheus';
+      const box = root.querySelector(`[data-quick-edit-box="${pk}"]`);
+      if (!box) return;
+      const setField = (mealField, val) => {
+        const input = box.querySelector(`[data-quick-field="${mealField}"]`);
+        if (input) input.value = String(val);
+      };
+      const baseAlm = DEFAULT_NUTRITION_MEALS[pk].almoco;
+      if (preset === 'arroz_padrao') {
+        setField('almoco.arrozProntoG', baseAlm.arrozProntoG);
+        setField('almoco.macarraoProntoG', 0);
+        setField('almoco.batataDoceProntaG', 0);
+      } else if (preset === 'trocar_macarrao') {
+        setField('almoco.arrozProntoG', 0);
+        setField('almoco.macarraoProntoG', baseAlm.arrozProntoG + 20);
+        setField('almoco.batataDoceProntaG', 0);
+      } else if (preset === 'trocar_batata') {
+        setField('almoco.arrozProntoG', 0);
+        setField('almoco.macarraoProntoG', 0);
+        setField('almoco.batataDoceProntaG', baseAlm.arrozProntoG + 30);
+      } else if (preset === 'manha_ovos') {
+        setField('manha.ovos', 2);
+        setField('manha.queijoG', 0);
+      } else if (preset === 'manha_queijo') {
+        setField('manha.ovos', 0);
+        setField('manha.queijoG', 40);
+      }
+      playSubtleClick(state?.settings?.soundEnabled);
+      showToast('⚡ Substituição aplicada nos campos! Clique em Salvar para confirmar.', 'info', 2200);
       return;
     }
 
@@ -1096,9 +1916,11 @@ function initEvents() {
       nextMeals.noite.descricao = descs.noite;
 
       state.nutrition[pk] = {
-        sourceName: 'Editado no card',
+        sourceName: curPerson.sourceName || 'Editado no card',
+        sourceType: curPerson.sourceType || '',
         rawText: curPerson.rawText || '',
         photo: curPerson.photo || '',
+        pages: curPerson.pages || [],
         updatedAt: new Date().toISOString(),
         meals: nextMeals
       };
@@ -1422,38 +2244,263 @@ function initEvents() {
     }
   });
 
-  // Upload de PDF de Diário Alimentar
-  ['matheus', 'scarlet'].forEach(personKey => {
-    const pdfInput = document.getElementById(`input-nutrition-pdf-${personKey}`);
-    if (pdfInput) {
-      pdfInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const text = file.name.toLowerCase().endsWith('.pdf')
-            ? await extractTextFromPdfFile(file)
-            : await file.text();
-          const parsed = parseNutritionDiaryText(text, personKey);
-          state.nutrition[personKey] = {
-            sourceName: file.name,
-            rawText: parsed.rawText,
-            photo: '',
-            updatedAt: new Date().toISOString(),
-            meals: parsed.meals
-          };
-          saveAppState(state);
-          renderMarmitasTab();
-          showToast(`✅ Diário de ${personKey === 'scarlet' ? 'Scarlet' : 'Matheus'} importado!`);
-        } catch (err) {
-          showToast('Erro ao ler arquivo: ' + err.message, 'error');
-        } finally {
-          e.target.value = '';
-        }
-      });
+  // Drag & Drop nas zonas de Plano Alimentar (cards principais e modal)
+  root.addEventListener('dragover', (e) => {
+    const dz = e.target.closest('[data-plan-dropzone]');
+    if (dz) {
+      e.preventDefault();
+      dz.style.borderColor = '#15803d';
+      dz.style.background = 'rgba(22, 163, 74, 0.08)';
+    }
+  });
+  root.addEventListener('dragleave', (e) => {
+    const dz = e.target.closest('[data-plan-dropzone]');
+    if (dz && !dz.contains(e.relatedTarget)) {
+      dz.style.borderColor = '';
+      dz.style.background = '';
+    }
+  });
+  root.addEventListener('drop', async (e) => {
+    const dz = e.target.closest('[data-plan-dropzone]');
+    if (!dz) return;
+    e.preventDefault();
+    dz.style.borderColor = '';
+    dz.style.background = '';
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) {
+      const pk = dz.getAttribute('data-plan-dropzone') === 'scarlet' ? 'scarlet' : 'matheus';
+      await handleNutritionAnyFileUpload(file, pk);
     }
   });
 
+  // Helper para vincular inputs de arquivo (PDF, Imagem, Câmera e Unificado)
+  const bindFileInput = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) await fn(file);
+      e.target.value = '';
+    });
+  };
+
+  const getModalPersonKey = () => {
+    const personInput = document.getElementById('nutrition-diary-person');
+    return (personInput && personInput.value === 'scarlet') ? 'scarlet' : 'matheus';
+  };
+
+  ['matheus', 'scarlet'].forEach((personKey) => {
+    bindFileInput(`input-nutrition-any-${personKey}`, (file) => handleNutritionAnyFileUpload(file, personKey));
+    bindFileInput(`input-nutrition-pdf-${personKey}`, (file) => handleNutritionFileUpload(file, personKey));
+    bindFileInput(`input-nutrition-photo-camera-${personKey}`, (file) => handleNutritionPhotoUpload(file, personKey));
+    bindFileInput(`input-nutrition-photo-gallery-${personKey}`, (file) => handleNutritionPhotoUpload(file, personKey));
+  });
+
+  bindFileInput('input-nutrition-any-modal', (file) => handleNutritionAnyFileUpload(file, getModalPersonKey()));
+  bindFileInput('input-nutrition-pdf-modal', (file) => handleNutritionFileUpload(file, getModalPersonKey()));
+  bindFileInput('input-nutrition-photo-camera-modal', (file) => handleNutritionPhotoUpload(file, getModalPersonKey()));
+  bindFileInput('input-nutrition-photo-gallery-modal', (file) => handleNutritionPhotoUpload(file, getModalPersonKey()));
+
+  // Eventos do Modal do Plano Alimentar
+  const diaryModal = document.getElementById('modal-nutrition-diary');
+  if (diaryModal) {
+    diaryModal.addEventListener('click', (e) => {
+      if (e.target === diaryModal || e.target.closest('[data-close-modal]')) {
+        closeModal('modal-nutrition-diary');
+        return;
+      }
+      const pickBtn = e.target.closest('[data-pick-file]');
+      if (pickBtn) {
+        const inputEl = document.getElementById(pickBtn.getAttribute('data-pick-file'));
+        if (inputEl) inputEl.click();
+        return;
+      }
+      const switchBtn = e.target.closest('[data-modal-switch-person]');
+      if (switchBtn) {
+        const pk = switchBtn.getAttribute('data-modal-switch-person') === 'scarlet' ? 'scarlet' : 'matheus';
+        playSubtleClick(state?.settings?.soundEnabled);
+        openNutritionDiaryModal(pk);
+        return;
+      }
+      const pageThumbBtn = e.target.closest('[data-modal-preview-page]');
+      if (pageThumbBtn) {
+        const idx = parseInt(pageThumbBtn.getAttribute('data-modal-preview-page'), 10) || 0;
+        const img = document.getElementById('nutrition-diary-photo-preview-img');
+        if (img && pendingNutritionPages[idx]) {
+          img.src = pendingNutritionPages[idx];
+        }
+        return;
+      }
+      if (e.target.closest('#btn-modal-open-fullscreen-preview') || e.target.closest('#nutrition-diary-preview-click-area')) {
+        const pk = getModalPersonKey();
+        const srcName = document.getElementById('nutrition-diary-source-name')?.value || '';
+        openPlanPhotoViewer(pk, 0, pendingNutritionPages, srcName);
+        return;
+      }
+      if (e.target.closest('#btn-remove-nutrition-photo')) {
+        setDiaryModalPhotoPreview('', []);
+        return;
+      }
+      if (e.target.closest('#btn-parse-nutrition-text')) {
+        playSubtleClick(state?.settings?.soundEnabled);
+        const rawInput = document.getElementById('nutrition-diary-raw-text');
+        const sourceInput = document.getElementById('nutrition-diary-source-name');
+        const typeInput = document.getElementById('nutrition-diary-source-type');
+        const pk = getModalPersonKey();
+        const text = rawInput ? rawInput.value : '';
+        if (!text.trim()) {
+          showToast('Cole o texto ou suba um PDF/imagem antes de interpretar.', 'info');
+          return;
+        }
+        const parsed = parseNutritionDiaryText(text, pk);
+        const feedback = parsed.detectedMealsCount > 0
+          ? `✅ ${parsed.detectedMealsCount} refeições extraídas do texto! Confira os campos abaixo e salve.`
+          : 'ℹ️ Texto processado. Confira ou ajuste os campos das refeições abaixo.';
+        fillDiaryModalFields(
+          parsed.meals,
+          text,
+          (sourceInput && sourceInput.value) ? sourceInput.value : 'Texto da Nutri',
+          feedback,
+          undefined,
+          undefined,
+          (typeInput && typeInput.value) ? typeInput.value : 'text'
+        );
+      }
+    });
+
+    const modalDropzone = document.getElementById('modal-nutrition-dropzone');
+    if (modalDropzone) {
+      modalDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        modalDropzone.style.borderColor = '#15803d';
+        modalDropzone.style.background = 'rgba(22, 163, 74, 0.14)';
+      });
+      modalDropzone.addEventListener('dragleave', (e) => {
+        if (!modalDropzone.contains(e.relatedTarget)) {
+          modalDropzone.style.borderColor = 'rgba(22, 163, 74, 0.38)';
+          modalDropzone.style.background = 'rgba(22, 163, 74, 0.06)';
+        }
+      });
+      modalDropzone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        modalDropzone.style.borderColor = 'rgba(22, 163, 74, 0.38)';
+        modalDropzone.style.background = 'rgba(22, 163, 74, 0.06)';
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) {
+          await handleNutritionAnyFileUpload(file, getModalPersonKey());
+        }
+      });
+    }
+  }
+
+  const diaryForm = document.getElementById('form-nutrition-diary');
+  if (diaryForm) {
+    diaryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const num = (id) => {
+        const el = document.getElementById(id);
+        const val = parseFloat(el ? el.value : 0);
+        return Number.isFinite(val) && val >= 0 ? Math.round(val) : 0;
+      };
+      const str = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      };
+
+      const pk = str('nutrition-diary-person') === 'scarlet' ? 'scarlet' : 'matheus';
+      const label = pk === 'scarlet' ? 'Scarlet' : 'Matheus';
+      const rawText = str('nutrition-diary-raw-text');
+      const sourceType = str('nutrition-diary-source-type') || (pendingNutritionPages.length > 0 ? 'image' : (rawText ? 'text' : 'manual'));
+      const sourceName = str('nutrition-diary-source-name') || (pendingNutritionPages.length > 0 ? 'Plano da Nutri' : (rawText ? 'Texto da Nutri' : 'Editado manualmente'));
+
+      const nextMeals = {
+        manha: {
+          descricao: str('nutri-manha-desc'),
+          paes: num('nutri-manha-paes'),
+          frutas: num('nutri-manha-frutas'),
+          ovos: num('nutri-manha-ovos'),
+          queijoG: num('nutri-manha-queijo'),
+          requeijaoG: num('nutri-manha-requeijao')
+        },
+        almoco: {
+          descricao: str('nutri-almoco-desc'),
+          arrozProntoG: num('nutri-almoco-arroz'),
+          feijaoProntoG: num('nutri-almoco-feijao'),
+          carneProntaG: num('nutri-almoco-carne'),
+          macarraoProntoG: num('nutri-almoco-macarrao'),
+          batataDoceProntaG: num('nutri-almoco-batata'),
+          legumesProntoG: num('nutri-almoco-legumes')
+        },
+        tarde: {
+          descricao: str('nutri-tarde-desc'),
+          frutas: num('nutri-tarde-frutas'),
+          yopro: num('nutri-tarde-yopro'),
+          wheyG: num('nutri-tarde-whey'),
+          leiteEmPoG: num('nutri-tarde-leite')
+        },
+        noite: {
+          descricao: str('nutri-noite-desc'),
+          paes: num('nutri-noite-paes'),
+          carneProntaG: num('nutri-noite-carne')
+        }
+      };
+
+      const autoDescs = buildAutoMealDescriptions(nextMeals, pk);
+      if (!nextMeals.manha.descricao) nextMeals.manha.descricao = autoDescs.manha;
+      if (!nextMeals.almoco.descricao) nextMeals.almoco.descricao = autoDescs.almoco;
+      if (!nextMeals.tarde.descricao) nextMeals.tarde.descricao = autoDescs.tarde;
+      if (!nextMeals.noite.descricao) nextMeals.noite.descricao = autoDescs.noite;
+
+      persistUploadedNutritionPlan(pk, {
+        sourceName,
+        sourceType,
+        rawText,
+        photo: pendingNutritionPhotoDataUrl || '',
+        pages: pendingNutritionPages,
+        meals: nextMeals
+      });
+
+      closeModal('modal-nutrition-diary');
+      showToast(`✅ Plano alimentar de ${label} salvo e calculadora atualizada!`, 'success', 3500);
+    });
+  }
+
+  // Eventos do Modal Visualizador em Tela Cheia (PDF multipágina ou Imagem)
+  const photoViewerModal = document.getElementById('modal-shopping-photo-viewer');
+  if (photoViewerModal) {
+    photoViewerModal.addEventListener('click', (e) => {
+      if (e.target === photoViewerModal || e.target.closest('#btn-close-photo-viewer') || e.target.closest('[data-close-modal]')) {
+        closeModal('modal-shopping-photo-viewer');
+        return;
+      }
+      if (e.target.closest('#btn-photo-viewer-prev')) {
+        if (currentViewerPageIdx > 0) {
+          currentViewerPageIdx--;
+          updatePhotoViewerPage();
+        }
+        return;
+      }
+      if (e.target.closest('#btn-photo-viewer-next')) {
+        if (currentViewerPageIdx < currentViewerPages.length - 1) {
+          currentViewerPageIdx++;
+          updatePhotoViewerPage();
+        }
+        return;
+      }
+      if (e.target.closest('#btn-photo-viewer-zoom')) {
+        currentViewerZoomed = !currentViewerZoomed;
+        updatePhotoViewerPage();
+        return;
+      }
+    });
+  }
+
   // Botões do Cabeçalho
+  document.getElementById('btn-header-open-plan')?.addEventListener('click', () => {
+    const defaultPerson = currentMarmitasPerson === 'scarlet' ? 'scarlet' : 'matheus';
+    openNutritionDiaryModal(defaultPerson);
+  });
+
   document.getElementById('btn-header-open-cart')?.addEventListener('click', () => {
     document.getElementById('marmitas-shopping-list-panel')?.scrollIntoView({ behavior: 'smooth' });
   });
