@@ -1,44 +1,64 @@
 // ============================================================
-//  MARACAJU - CÁLCULO NUTRICIONAL & PLANEJAMENTO DE MARMITAS
+//  MARMITAS & NUTRI - MOTOR NUTRICIONAL & PLANEJAMENTO
+//  Independente para qualquer usuário ou grupo de pessoas
 // ============================================================
 
+export const PROFILE_AVATARS = ['👤', '🧑‍🍳', '💪', '🥗', '🏃', '👩‍💼', '👨‍💻', '🥑', '🌿', '⭐'];
+
 /**
- * Cardápio base prescrito pela nutricionista para Matheus e Scarlet
+ * Cria um plano alimentar vazio (zerado) para um novo usuário.
  */
-export const DEFAULT_NUTRITION_MEALS = {
-  matheus: {
-    nome: "Matheus",
-    avatar: "👨‍💻",
+export function createEmptyMeals(nome = 'Meu Plano', avatar = '👤') {
+  return {
+    nome,
+    avatar,
     manha: {
-      descricao: "01 fruta + 01 pão com queijo e requeijão (ou 2 ovos)",
-      paes: 1,
-      frutas: 1,
-      ovos: 0, // preferência habitual queijo
-      queijoG: 40,
-      requeijaoG: 20
+      descricao: '',
+      paes: 0,
+      frutas: 0,
+      ovos: 0,
+      queijoG: 0,
+      requeijaoG: 0
     },
     almoco: {
-      descricao: "100g arroz cozido + 90g feijão cozido + 130g carne cozida + legumes/salada",
-      arrozProntoG: 100,
-      feijaoProntoG: 90,
-      carneProntaG: 130
+      descricao: '',
+      arrozProntoG: 0,
+      feijaoProntoG: 0,
+      carneProntaG: 0,
+      macarraoProntoG: 0,
+      batataDoceProntaG: 0,
+      legumesProntoG: 0
     },
     tarde: {
-      descricao: "01 fruta + 01 YoPRO líquido (Piracanjuba 15-22g proteína)",
-      frutas: 1,
-      yopro: 1
+      descricao: '',
+      frutas: 0,
+      yopro: 0,
+      wheyG: 0,
+      leiteEmPoG: 0
     },
     noite: {
-      descricao: "01 pão com 160g de carne cozida",
-      paes: 1,
-      carneProntaG: 160
+      descricao: '',
+      paes: 0,
+      carneProntaG: 0,
+      arrozProntoG: 0,
+      feijaoProntoG: 0,
+      macarraoProntoG: 0,
+      batataDoceProntaG: 0,
+      legumesProntoG: 0,
+      ovos: 0
     }
-  },
-  scarlet: {
-    nome: "Scarlet",
-    avatar: "👩‍💼",
+  };
+}
+
+/**
+ * Modelo de exemplo opcional (caso o usuário queira testar o app antes de subir o próprio plano).
+ */
+export function createExampleMeals(nome = 'Plano Exemplo', avatar = '🥗') {
+  return {
+    nome,
+    avatar,
     manha: {
-      descricao: "01 fruta + 01 pão com 2 ovos e requeijão (ou queijo)",
+      descricao: '01 fruta + 01 pão com 2 ovos e 20g requeijão',
       paes: 1,
       frutas: 1,
       ovos: 2,
@@ -46,185 +66,324 @@ export const DEFAULT_NUTRITION_MEALS = {
       requeijaoG: 20
     },
     almoco: {
-      descricao: "90g arroz cozido + 80g feijão cozido + 130g carne cozida + legumes/salada",
-      arrozProntoG: 90,
-      feijaoProntoG: 80,
-      carneProntaG: 130
+      descricao: '100g arroz cozido + 90g feijão cozido + 130g carne/frango cozido + 80g legumes',
+      arrozProntoG: 100,
+      feijaoProntoG: 90,
+      carneProntaG: 130,
+      macarraoProntoG: 0,
+      batataDoceProntaG: 0,
+      legumesProntoG: 80
     },
     tarde: {
-      descricao: "01 fruta + 30g whey protein com leite em pó (liquidificador portátil)",
+      descricao: '01 fruta + 30g whey protein com 20g leite em pó',
       frutas: 1,
+      yopro: 0,
       wheyG: 30,
       leiteEmPoG: 20
     },
     noite: {
-      descricao: "01 pão com 120g de carne cozida",
+      descricao: '01 pão com 140g de carne cozida',
       paes: 1,
-      carneProntaG: 120
+      carneProntaG: 140,
+      arrozProntoG: 0,
+      feijaoProntoG: 0,
+      macarraoProntoG: 0,
+      batataDoceProntaG: 0,
+      legumesProntoG: 0,
+      ovos: 0
     }
-  }
-};
+  };
+}
 
 /**
- * Fatores de Cocção & Rendimento (Tabela Ornellas / UAN & medidas práticas do casal):
+ * Fatores de Cocção & Rendimento (Tabela Ornellas / UAN):
  * - Carne vermelha (bovina): ~60% rendimento térmico -> 540g pronta ≈ 900g crua (x1.67)
  * - Carne suína (lombo/bisteca): ~68% rendimento térmico -> 100g crua ≈ 68g pronta (x1.47)
  * - Frango (peito grelhado/cozido): ~72% rendimento térmico -> 100g cru ≈ 72g pronto (x1.39)
  * - Arroz: 100g cru rende 220g cozido (x2.2)
  * - Feijão: 100g cru rende 260g cozido (x2.6)
- * - Macarrão: 100g cru rende ~250g cozido (x2.5 média al dente/macia; Ornellas 2.4–3.0)
- * - Batata-doce: compra bruta com casca (~15% perda descasque, +5% cocção) -> 100g com casca ≈ 90g cozida (0.90x)
+ * - Macarrão: 100g cru rende ~250g cozido (x2.5)
+ * - Batata-doce: compra bruta com casca -> 100g com casca ≈ 90g cozida (0.90x)
  */
 export const COOKING_FACTORS = {
-  carneCruaMult: 900 / 540, // ~1.66667 (Carne vermelha / padrão)
-  carneVermelhaCruaMult: 900 / 540, // ~1.66667 (rend. 60%)
-  carneSuinaCruaMult: 1 / 0.68, // ~1.47059 (rend. 68%)
-  frangoCruaMult: 1 / 0.72, // ~1.38889 (rend. 72%)
+  carneCruaMult: 900 / 540,
+  carneVermelhaCruaMult: 900 / 540,
+  carneSuinaCruaMult: 1 / 0.68,
+  frangoCruaMult: 1 / 0.72,
   arrozCruDiv: 2.2,
   feijaoCruDiv: 2.6,
   macarraoCruDiv: 2.5,
   batataDoceBrutaRend: 0.90
 };
 
+export function isSafePhotoDataUrl(value) {
+  return typeof value === 'string' &&
+    /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(value);
+}
+
 /**
- * Normaliza e mescla os diários alimentares salvos no estado do app
- * com o cardápio padrão de Matheus e Scarlet.
+ * Normaliza a estrutura de refeições de um perfil garantindo todos os campos numéricos válidos.
  */
-export function getNutritionState(state) {
-  const saved = (state && state.nutrition && typeof state.nutrition === 'object') ? state.nutrition : {};
-
-  const normalizePerson = (key) => {
-    const base = DEFAULT_NUTRITION_MEALS[key];
-    const custom = (saved[key] && typeof saved[key] === 'object') ? saved[key] : {};
-    const isReset = custom.reset === true;
-    const customMeals = (!isReset && custom.meals && typeof custom.meals === 'object') ? custom.meals : {};
-    // A foto vem de localStorage/backup importado: só aceita data URL de imagem
-    // (evita injeção de atributo no `src` do card, ex.: `x" onerror="...`).
-    const isSafePhoto = (value) => typeof value === 'string' &&
-      /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(value);
-    const pages = (!isReset && Array.isArray(custom.pages))
-      ? custom.pages.filter(isSafePhoto).slice(0, 6)
-      : [];
-    const photo = (!isReset && isSafePhoto(custom.photo))
-      ? custom.photo
-      : (pages[0] || '');
-    if (photo && pages.length === 0) {
-      pages.push(photo);
-    }
-    const sourceName = (!isReset && typeof custom.sourceName === 'string') ? custom.sourceName : '';
-    const sourceType = (!isReset && typeof custom.sourceType === 'string')
-      ? custom.sourceType
-      : (/\.pdf$/i.test(sourceName) ? 'pdf' : (photo ? 'image' : ''));
-    const rawText = (!isReset && typeof custom.rawText === 'string') ? custom.rawText : '';
-
-    return {
-      nome: base.nome,
-      avatar: base.avatar,
-      sourceName,
-      sourceType,
-      rawText,
-      photo,
-      pages,
-      updatedAt: custom.updatedAt || null,
-      isCustom: !isReset && !!(custom.updatedAt || sourceName || rawText || photo || pages.length || Object.keys(customMeals).length),
-      meals: {
-        nome: base.nome,
-        avatar: base.avatar,
-        manha: { ...base.manha, ...(customMeals.manha || {}) },
-        almoco: {
-          macarraoProntoG: 0,
-          batataDoceProntaG: 0,
-          legumesProntoG: 0,
-          ...base.almoco,
-          ...(customMeals.almoco || {})
-        },
-        tarde: { ...base.tarde, ...(customMeals.tarde || {}) },
-        noite: { ...base.noite, ...(customMeals.noite || {}) }
-      }
-    };
+export function normalizeMealsShape(meals, nome = 'Meu Plano', avatar = '👤') {
+  const empty = createEmptyMeals(nome, avatar);
+  const src = (meals && typeof meals === 'object') ? meals : {};
+  const n = (v) => {
+    const num = Number(v);
+    return Number.isFinite(num) && num >= 0 ? Math.round(num) : 0;
   };
-
-  const prepChecklist = (saved.prepChecklist && typeof saved.prepChecklist === 'object' && !Array.isArray(saved.prepChecklist))
-    ? { ...saved.prepChecklist }
-    : {};
+  const s = (v) => (typeof v === 'string' ? v.trim() : '');
 
   return {
-    matheus: normalizePerson('matheus'),
-    scarlet: normalizePerson('scarlet'),
+    nome: s(src.nome) || nome,
+    avatar: s(src.avatar) || avatar,
+    manha: {
+      descricao: s(src.manha?.descricao),
+      paes: n(src.manha?.paes),
+      frutas: n(src.manha?.frutas),
+      ovos: n(src.manha?.ovos),
+      queijoG: n(src.manha?.queijoG),
+      requeijaoG: n(src.manha?.requeijaoG)
+    },
+    almoco: {
+      descricao: s(src.almoco?.descricao),
+      arrozProntoG: n(src.almoco?.arrozProntoG),
+      feijaoProntoG: n(src.almoco?.feijaoProntoG),
+      carneProntaG: n(src.almoco?.carneProntaG),
+      macarraoProntoG: n(src.almoco?.macarraoProntoG),
+      batataDoceProntaG: n(src.almoco?.batataDoceProntaG),
+      legumesProntoG: n(src.almoco?.legumesProntoG)
+    },
+    tarde: {
+      descricao: s(src.tarde?.descricao),
+      frutas: n(src.tarde?.frutas),
+      yopro: n(src.tarde?.yopro),
+      wheyG: n(src.tarde?.wheyG),
+      leiteEmPoG: n(src.tarde?.leiteEmPoG)
+    },
+    noite: {
+      descricao: s(src.noite?.descricao),
+      paes: n(src.noite?.paes),
+      carneProntaG: n(src.noite?.carneProntaG),
+      arrozProntoG: n(src.noite?.arrozProntoG),
+      feijaoProntoG: n(src.noite?.feijaoProntoG),
+      macarraoProntoG: n(src.noite?.macarraoProntoG),
+      batataDoceProntaG: n(src.noite?.batataDoceProntaG),
+      legumesProntoG: n(src.noite?.legumesProntoG),
+      ovos: n(src.noite?.ovos)
+    }
+  };
+}
+
+/**
+ * Normaliza um perfil individual salvo no estado do app.
+ */
+export function normalizeProfile(rawProfile, index = 0) {
+  const src = (rawProfile && typeof rawProfile === 'object') ? rawProfile : {};
+  const id = (typeof src.id === 'string' && src.id.trim()) ? src.id.trim() : `pessoa_${index + 1}`;
+  const nome = (typeof src.nome === 'string' && src.nome.trim()) ? src.nome.trim() : `Pessoa ${index + 1}`;
+  const avatar = (typeof src.avatar === 'string' && src.avatar.trim()) ? src.avatar.trim() : PROFILE_AVATARS[index % PROFILE_AVATARS.length];
+
+  const pages = Array.isArray(src.pages) ? src.pages.filter(isSafePhotoDataUrl).slice(0, 6) : [];
+  const photo = isSafePhotoDataUrl(src.photo) ? src.photo : (pages[0] || '');
+  if (photo && pages.length === 0) pages.push(photo);
+
+  const sourceName = typeof src.sourceName === 'string' ? src.sourceName : '';
+  const sourceType = typeof src.sourceType === 'string' && src.sourceType
+    ? src.sourceType
+    : (/\.pdf$/i.test(sourceName) ? 'pdf' : (photo ? 'image' : ''));
+  const rawText = typeof src.rawText === 'string' ? src.rawText : '';
+  const meals = normalizeMealsShape(src.meals, nome, avatar);
+
+  const hasMealsData = Boolean(
+    meals.manha.paes || meals.manha.frutas || meals.manha.ovos || meals.manha.queijoG || meals.manha.requeijaoG ||
+    meals.almoco.arrozProntoG || meals.almoco.feijaoProntoG || meals.almoco.carneProntaG || meals.almoco.macarraoProntoG || meals.almoco.batataDoceProntaG || meals.almoco.legumesProntoG ||
+    meals.tarde.frutas || meals.tarde.yopro || meals.tarde.wheyG || meals.tarde.leiteEmPoG ||
+    meals.noite.paes || meals.noite.carneProntaG || meals.noite.arrozProntoG || meals.noite.feijaoProntoG || meals.noite.macarraoProntoG || meals.noite.batataDoceProntaG || meals.noite.ovos
+  );
+
+  return {
+    id,
+    nome,
+    avatar,
+    sourceName,
+    sourceType,
+    rawText,
+    photo,
+    pages,
+    updatedAt: src.updatedAt || null,
+    hasPlan: Boolean(hasMealsData || sourceName || rawText || photo || pages.length),
+    meals
+  };
+}
+
+/**
+ * Normaliza e retorna o estado nutricional completo a partir do state do app.
+ */
+export function getNutritionState(state) {
+  const safeState = (state && typeof state === 'object') ? state : {};
+  let rawProfiles = [];
+
+  if (Array.isArray(safeState.profiles)) {
+    rawProfiles = safeState.profiles;
+  } else if (safeState.nutrition && typeof safeState.nutrition === 'object') {
+    rawProfiles = Object.entries(safeState.nutrition)
+      .filter(([key, val]) => key !== 'prepChecklist' && val && typeof val === 'object')
+      .map(([key, val]) => ({
+        id: val.id || key,
+        nome: val.nome || val.meals?.nome || key,
+        avatar: val.avatar || val.meals?.avatar || '👤',
+        ...val
+      }));
+  }
+
+  const profiles = rawProfiles.map((p, idx) => normalizeProfile(p, idx));
+  const byId = {};
+  for (const p of profiles) {
+    byId[p.id] = p;
+  }
+
+  const prepChecklist = (safeState.prepChecklist && typeof safeState.prepChecklist === 'object' && !Array.isArray(safeState.prepChecklist))
+    ? { ...safeState.prepChecklist }
+    : ((safeState.nutrition?.prepChecklist && typeof safeState.nutrition.prepChecklist === 'object' && !Array.isArray(safeState.nutrition.prepChecklist))
+      ? { ...safeState.nutrition.prepChecklist }
+      : {});
+
+  return {
+    profiles,
+    byId,
     prepChecklist
   };
 }
 
 /**
- * Reconstrói automaticamente as descrições legíveis das 4 refeições a partir das gramaturas/unidades
- * quando o usuário edita rapidamente os valores direto no cartão.
+ * Converte qualquer formato aceito (array de perfis, objeto { [id]: profile/meals }, ou meals único)
+ * para uma lista filtrada de perfis normalizados `{ id, nome, avatar, meals }`.
  */
-export function buildAutoMealDescriptions(meals, person = 'matheus') {
-  const base = DEFAULT_NUTRITION_MEALS[person] || DEFAULT_NUTRITION_MEALS.matheus;
-  const m = meals || base;
+export function resolveActiveProfiles(mealsInput = null, personFilter = 'all') {
+  let list = [];
+
+  if (!mealsInput) {
+    list = [{ id: 'exemplo', nome: 'Plano Exemplo', avatar: '🥗', meals: createExampleMeals() }];
+  } else if (Array.isArray(mealsInput)) {
+    list = mealsInput.map((item, idx) => {
+      if (item && item.meals) {
+        const nome = item.nome || item.meals.nome || `Pessoa ${idx + 1}`;
+        const avatar = item.avatar || item.meals.avatar || PROFILE_AVATARS[idx % PROFILE_AVATARS.length];
+        return {
+          id: item.id || `pessoa_${idx + 1}`,
+          nome,
+          avatar,
+          meals: normalizeMealsShape(item.meals, nome, avatar)
+        };
+      }
+      const nome = item?.nome || `Pessoa ${idx + 1}`;
+      const avatar = item?.avatar || PROFILE_AVATARS[idx % PROFILE_AVATARS.length];
+      return {
+        id: item?.id || `pessoa_${idx + 1}`,
+        nome,
+        avatar,
+        meals: normalizeMealsShape(item, nome, avatar)
+      };
+    });
+  } else if (typeof mealsInput === 'object') {
+    if (mealsInput.manha || mealsInput.almoco || mealsInput.tarde || mealsInput.noite) {
+      const nome = mealsInput.nome || 'Meu Plano';
+      const avatar = mealsInput.avatar || '👤';
+      list = [{ id: mealsInput.id || 'user_1', nome, avatar, meals: normalizeMealsShape(mealsInput, nome, avatar) }];
+    } else {
+      list = Object.entries(mealsInput)
+        .filter(([key, val]) => key !== 'prepChecklist' && val && typeof val === 'object')
+        .map(([key, val], idx) => {
+          const m = val.meals || val;
+          const nome = val.nome || m.nome || key;
+          const avatar = val.avatar || m.avatar || PROFILE_AVATARS[idx % PROFILE_AVATARS.length];
+          return {
+            id: val.id || key,
+            nome,
+            avatar,
+            meals: normalizeMealsShape(m, nome, avatar)
+          };
+        });
+    }
+  }
+
+  if (list.length === 0) {
+    list = [{ id: 'user_1', nome: 'Meu Plano', avatar: '👤', meals: createEmptyMeals('Meu Plano', '👤') }];
+  }
+
+  if (!personFilter || personFilter === 'all' || personFilter === 'casal') {
+    return list;
+  }
+
+  const matched = list.filter(p => p.id === personFilter);
+  return matched.length > 0 ? matched : list;
+}
+
+/**
+ * Reconstrói automaticamente as descrições legíveis das 4 refeições a partir das gramaturas/unidades.
+ */
+export function buildAutoMealDescriptions(meals) {
+  const m = normalizeMealsShape(meals);
 
   // Manhã
   const manhaParts = [];
-  if ((m.manha?.frutas || 0) > 0) manhaParts.push(`${String(m.manha.frutas).padStart(2, '0')} ${m.manha.frutas === 1 ? 'fruta' : 'frutas'}`);
-  if ((m.manha?.paes || 0) > 0) {
+  if (m.manha.frutas > 0) manhaParts.push(`${String(m.manha.frutas).padStart(2, '0')} ${m.manha.frutas === 1 ? 'fruta' : 'frutas'}`);
+  if (m.manha.paes > 0) {
     const acompanhamento = [];
-    if ((m.manha?.ovos || 0) > 0) acompanhamento.push(`${m.manha.ovos} ${m.manha.ovos === 1 ? 'ovo' : 'ovos'}`);
-    if ((m.manha?.queijoG || 0) > 0) acompanhamento.push(`${m.manha.queijoG}g queijo`);
-    if ((m.manha?.requeijaoG || 0) > 0) acompanhamento.push(`${m.manha.requeijaoG}g requeijão`);
+    if (m.manha.ovos > 0) acompanhamento.push(`${m.manha.ovos} ${m.manha.ovos === 1 ? 'ovo' : 'ovos'}`);
+    if (m.manha.queijoG > 0) acompanhamento.push(`${m.manha.queijoG}g queijo`);
+    if (m.manha.requeijaoG > 0) acompanhamento.push(`${m.manha.requeijaoG}g requeijão`);
     const acompStr = acompanhamento.length > 0 ? ` com ${acompanhamento.join(' e ')}` : '';
     manhaParts.push(`${String(m.manha.paes).padStart(2, '0')} ${m.manha.paes === 1 ? 'pão' : 'pães'}${acompStr}`);
   } else {
-    if ((m.manha?.ovos || 0) > 0) manhaParts.push(`${m.manha.ovos} ${m.manha.ovos === 1 ? 'ovo' : 'ovos'}`);
-    if ((m.manha?.queijoG || 0) > 0) manhaParts.push(`${m.manha.queijoG}g queijo`);
-    if ((m.manha?.requeijaoG || 0) > 0) manhaParts.push(`${m.manha.requeijaoG}g requeijão`);
+    if (m.manha.ovos > 0) manhaParts.push(`${m.manha.ovos} ${m.manha.ovos === 1 ? 'ovo' : 'ovos'}`);
+    if (m.manha.queijoG > 0) manhaParts.push(`${m.manha.queijoG}g queijo`);
+    if (m.manha.requeijaoG > 0) manhaParts.push(`${m.manha.requeijaoG}g requeijão`);
   }
 
   // Almoço
   const almocoParts = [];
-  if ((m.almoco?.arrozProntoG || 0) > 0) almocoParts.push(`${m.almoco.arrozProntoG}g arroz cozido`);
-  if ((m.almoco?.macarraoProntoG || 0) > 0) almocoParts.push(`${m.almoco.macarraoProntoG}g macarrão cozido`);
-  if ((m.almoco?.batataDoceProntaG || 0) > 0) almocoParts.push(`${m.almoco.batataDoceProntaG}g batata-doce cozida`);
-  if ((m.almoco?.feijaoProntoG || 0) > 0) almocoParts.push(`${m.almoco.feijaoProntoG}g feijão cozido`);
-  if ((m.almoco?.carneProntaG || 0) > 0) almocoParts.push(`${m.almoco.carneProntaG}g carne cozida`);
-  if ((m.almoco?.legumesProntoG || 0) > 0) {
-    almocoParts.push(`${m.almoco.legumesProntoG}g legumes/salada`);
-  } else {
-    almocoParts.push('legumes/salada');
-  }
+  if (m.almoco.arrozProntoG > 0) almocoParts.push(`${m.almoco.arrozProntoG}g arroz cozido`);
+  if (m.almoco.macarraoProntoG > 0) almocoParts.push(`${m.almoco.macarraoProntoG}g macarrão cozido`);
+  if (m.almoco.batataDoceProntaG > 0) almocoParts.push(`${m.almoco.batataDoceProntaG}g batata-doce/tubérculo`);
+  if (m.almoco.feijaoProntoG > 0) almocoParts.push(`${m.almoco.feijaoProntoG}g feijão cozido`);
+  if (m.almoco.carneProntaG > 0) almocoParts.push(`${m.almoco.carneProntaG}g carne/proteína cozida`);
+  if (m.almoco.legumesProntoG > 0) almocoParts.push(`${m.almoco.legumesProntoG}g legumes/salada`);
 
   // Tarde
   const tardeParts = [];
-  if ((m.tarde?.frutas || 0) > 0) tardeParts.push(`${String(m.tarde.frutas).padStart(2, '0')} ${m.tarde.frutas === 1 ? 'fruta' : 'frutas'}`);
-  if ((m.tarde?.yopro || 0) > 0) tardeParts.push(`${String(m.tarde.yopro).padStart(2, '0')} YoPRO líquido`);
-  if ((m.tarde?.wheyG || 0) > 0) {
-    const leiteStr = (m.tarde?.leiteEmPoG || 0) > 0 ? ` com ${m.tarde.leiteEmPoG}g leite em pó` : '';
+  if (m.tarde.frutas > 0) tardeParts.push(`${String(m.tarde.frutas).padStart(2, '0')} ${m.tarde.frutas === 1 ? 'fruta' : 'frutas'}`);
+  if (m.tarde.yopro > 0) tardeParts.push(`${String(m.tarde.yopro).padStart(2, '0')} bebida/iogurte proteico`);
+  if (m.tarde.wheyG > 0) {
+    const leiteStr = m.tarde.leiteEmPoG > 0 ? ` com ${m.tarde.leiteEmPoG}g leite em pó` : '';
     tardeParts.push(`${m.tarde.wheyG}g whey protein${leiteStr}`);
-  } else if ((m.tarde?.leiteEmPoG || 0) > 0) {
+  } else if (m.tarde.leiteEmPoG > 0) {
     tardeParts.push(`${m.tarde.leiteEmPoG}g leite em pó`);
   }
 
   // Noite
   const noiteParts = [];
-  if ((m.noite?.paes || 0) > 0 && (m.noite?.carneProntaG || 0) > 0) {
-    noiteParts.push(`${String(m.noite.paes).padStart(2, '0')} ${m.noite.paes === 1 ? 'pão' : 'pães'} com ${m.noite.carneProntaG}g de carne cozida`);
+  if (m.noite.paes > 0) {
+    const acomp = [];
+    if (m.noite.carneProntaG > 0) acomp.push(`${m.noite.carneProntaG}g carne cozida`);
+    if (m.noite.ovos > 0) acomp.push(`${m.noite.ovos} ${m.noite.ovos === 1 ? 'ovo' : 'ovos'}`);
+    const acompStr = acomp.length > 0 ? ` com ${acomp.join(' e ')}` : '';
+    noiteParts.push(`${String(m.noite.paes).padStart(2, '0')} ${m.noite.paes === 1 ? 'pão' : 'pães'}${acompStr}`);
   } else {
-    if ((m.noite?.paes || 0) > 0) noiteParts.push(`${String(m.noite.paes).padStart(2, '0')} ${m.noite.paes === 1 ? 'pão' : 'pães'}`);
-    if ((m.noite?.carneProntaG || 0) > 0) noiteParts.push(`${m.noite.carneProntaG}g de carne cozida`);
+    if (m.noite.arrozProntoG > 0) noiteParts.push(`${m.noite.arrozProntoG}g arroz cozido`);
+    if (m.noite.macarraoProntoG > 0) noiteParts.push(`${m.noite.macarraoProntoG}g macarrão cozido`);
+    if (m.noite.batataDoceProntaG > 0) noiteParts.push(`${m.noite.batataDoceProntaG}g batata-doce/tubérculo`);
+    if (m.noite.feijaoProntoG > 0) noiteParts.push(`${m.noite.feijaoProntoG}g feijão cozido`);
+    if (m.noite.carneProntaG > 0) noiteParts.push(`${m.noite.carneProntaG}g carne/proteína cozida`);
+    if (m.noite.ovos > 0) noiteParts.push(`${m.noite.ovos} ${m.noite.ovos === 1 ? 'ovo' : 'ovos'}`);
+    if (m.noite.legumesProntoG > 0) noiteParts.push(`${m.noite.legumesProntoG}g legumes/salada`);
   }
 
   return {
-    manha: manhaParts.length > 0 ? manhaParts.join(' + ') : base.manha.descricao,
-    almoco: almocoParts.length > 0 ? almocoParts.join(' + ') : base.almoco.descricao,
-    tarde: tardeParts.length > 0 ? tardeParts.join(' + ') : base.tarde.descricao,
-    noite: noiteParts.length > 0 ? noiteParts.join(' + ') : base.noite.descricao
-  };
-}
-
-export function getEffectiveNutritionMeals(state) {
-  const ns = getNutritionState(state);
-  return {
-    matheus: ns.matheus.meals,
-    scarlet: ns.scarlet.meals
+    manha: manhaParts.join(' + ') || 'Não informado',
+    almoco: almocoParts.join(' + ') || 'Não informado',
+    tarde: tardeParts.join(' + ') || 'Não informado',
+    noite: noiteParts.join(' + ') || 'Não informado'
   };
 }
 
@@ -238,7 +397,6 @@ function ptNumberToFloat(token) {
   if (map[low] !== undefined) return map[low];
 
   let normalized = low.replace(/\s/g, '');
-  // Milhar com ponto: "1.500" / "1.500,5" (antes o parseFloat lia 1,5 e 2)
   if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(normalized)) {
     normalized = normalized.replace(/\./g, '').replace(',', '.');
   } else {
@@ -248,49 +406,41 @@ function ptNumberToFloat(token) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-// Aceita "120", "0,5", "1.500" e nunca começa no meio de um decimal.
 const NUMBER_TOKEN = '(?<![\\d.,])(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)';
-// Para unidades caseiras/contagens também aceita numerais por extenso.
 const COUNT_TOKEN = '(?<![\\d.,])(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez)';
 
 function extractGramsFor(text, ingredientRegex, unitFallback = null) {
   if (!text) return null;
-  // Padrão 1: "100g de arroz" / "100 g arroz" / "100gr de arroz"
   const beforeRe = new RegExp(`${NUMBER_TOKEN}\\s*(?:g|gr|gramas?)\\s*(?:de\\s+)?(?:${ingredientRegex})`, 'i');
   const m1 = text.match(beforeRe);
   if (m1) return Math.round(ptNumberToFloat(m1[1]));
 
-  // Padrão 2a: "arroz cozido: 100g" / "arroz (100g)"
   const afterColonRe = new RegExp(`(?:${ingredientRegex})[^\\n:;]{0,30}?[:;(]\\s*${NUMBER_TOKEN}\\s*(?:g|gr|gramas?)`, 'i');
   const m2a = text.match(afterColonRe);
   if (m2a) return Math.round(ptNumberToFloat(m2a[1]));
 
-  // Padrão 2b: "arroz 100g" (só quando o número vem logo depois do alimento).
-  // A janela antiga de 35 caracteres atravessava " e " e roubava as gramas do
-  // ingrediente seguinte ("pão com queijo e 20g de requeijão" → queijo 20g).
   const afterRe = new RegExp(`(?:${ingredientRegex})\\s+${NUMBER_TOKEN}\\s*(?:g|gr|gramas?)`, 'i');
   const m2 = text.match(afterRe);
   if (m2) return Math.round(ptNumberToFloat(m2[1]));
 
-  // Padrão 3: fallback por medida caseira (ex: fatia, colher, concha, scoop)
   if (unitFallback) {
     const unitRe = new RegExp(`${COUNT_TOKEN}\\s*(?:${unitFallback.unitPattern})\\s*(?:de\\s+)?(?:${ingredientRegex})`, 'i');
     const m3 = text.match(unitRe);
     if (m3) return Math.round(ptNumberToFloat(m3[1]) * unitFallback.gramsPerUnit);
   }
 
-  // Null = quantidade não encontrada (diferente de 0g explícito). O chamador
-  // decide entre o valor do cardápio padrão e 0 quando o item nem é citado.
   return null;
 }
 
-function extractCountFor(text, ingredientRegex) {
+function extractCountFor(text, ingredientRegex, extraUnitPattern = '') {
   if (!text) return null;
-  const countRe = new RegExp(`${COUNT_TOKEN}\\s*(?:un(?:idades?)?\\s*(?:de\\s*)?|caixinha[s]?\\s*(?:de\\s*)?|por[cç][aãõ]e?s?\\s*(?:de\\s*)?)?(?:${ingredientRegex})`, 'i');
+  const unitClause = extraUnitPattern
+    ? `(?:${extraUnitPattern}|un(?:idades?)?\\s*(?:de\\s*)?|caixinha[s]?\\s*(?:de\\s*)?|por[cç][aãõ]e?s?\\s*(?:de\\s*)?)`
+    : `(?:un(?:idades?)?\\s*(?:de\\s*)?|caixinha[s]?\\s*(?:de\\s*)?|por[cç][aãõ]e?s?\\s*(?:de\\s*)?)`;
+  const countRe = new RegExp(`${COUNT_TOKEN}\\s*${unitClause}?(?:${ingredientRegex})`, 'i');
   const m = text.match(countRe);
   if (m) return Math.round(ptNumberToFloat(m[1]));
 
-  // Se o alimento foi citado sem quantidade numérica explícita, assume 1 unidade
   const bareRe = new RegExp(`(?:^|[\\s,(;])(?:${ingredientRegex})(?=$|[\\s,.;:)])`, 'i');
   if (bareRe.test(text)) return 1;
   return null;
@@ -298,60 +448,66 @@ function extractCountFor(text, ingredientRegex) {
 
 function stripAltOptionsForQuantities(blockText) {
   if (!blockText) return '';
-  // Quebra antes de linhas ou marcadores "ou" / "opção 2" / "substituição" para não somar porções alternativas em dobro
   const parts = blockText.split(/\n\s*(?:ou|op[cç][aã]o\s*2|substitui[cç][aã]o)\b/i);
   const firstPart = parts[0] || blockText;
-  // Também trata " ou " na mesma linha quando separa duas opções completas
   const inlineParts = firstPart.split(/\s+ou\s+(?=\d+\s*(?:fruta|p[aã]o|ovo|fatia))/i);
   return inlineParts[0] || firstPart;
 }
 
-function extractPersonSectionFromText(rawText, person) {
-  if (!rawText) return '';
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function extractPersonSectionFromText(rawText, personName = '') {
+  if (!rawText || !personName || !String(personName).trim()) return rawText || '';
+  const cleanName = String(personName).trim();
+  const firstWord = cleanName.split(/\s+/)[0];
+  if (!firstWord || firstWord.length < 2) return rawText;
 
   const lines = rawText.split(/\r?\n/);
-  const buckets = { matheus: [], scarlet: [] };
-  // Aceita "Matheus", "Paciente: Matheus Silva" e "Matheus - Almoço: ...".
-  const headerRe = /^\s*(?:(?:card[aá]pio|di[aá]rio(?:\s+alimentar)?|paciente|cliente)\s*(?:do|da)?\s*:?\s*)?(matheus|scarlet)\b\s*(.*)$/i;
+  const headerRe = /^\s*(?:card[aá]pio|di[aá]rio(?:\s+alimentar)?|paciente|cliente)\s*:?\s*(.+)$/i;
   const mealHintRe = /(?:caf[eé]|almo[cç]o|lanche|jantar|noite|tarde|manh[aã]|refei[cç][aã]o|desjejum|ceia)/i;
-  let current = null;
-  let foundHeader = false;
+  const nameRe = new RegExp(`\\b${escapeRegExp(firstWord)}\\b`, 'i');
+
+  const sections = [];
+  let currentHeader = null;
+  let currentLines = [];
 
   for (const line of lines) {
     const m = line.match(headerRe);
-    if (m) {
-      foundHeader = true;
-      current = m[1].toLowerCase();
-      let rest = (m[2] || '').replace(/^[\s\-–:]+/, '').trim();
-      // "Matheus Silva" / "Scarlet Souza": sobrenome não é conteúdo da dieta.
-      if (rest && !mealHintRe.test(rest) && !/\d/.test(rest) && rest.split(/\s+/).length <= 2) {
-        rest = '';
+    if (m && !mealHintRe.test(m[1])) {
+      if (currentHeader || currentLines.length) {
+        sections.push({ header: currentHeader || '', lines: currentLines });
       }
-      if (rest) buckets[current].push(rest);
+      currentHeader = m[1].trim();
+      currentLines = [];
       continue;
     }
-    if (current) buckets[current].push(line);
+    currentLines.push(line);
+  }
+  if (currentHeader || currentLines.length) {
+    sections.push({ header: currentHeader || '', lines: currentLines });
   }
 
-  if (!foundHeader) return rawText;
+  const namedSections = sections.filter(s => s.header);
+  if (namedSections.length <= 1) return rawText;
 
-  const own = buckets[person] || [];
-  if (own.length > 0) return own.join('\n');
-
-  // Se o documento foi separado por pessoa mas a seção pedida ficou vazia,
-  // NÃO devolve o texto inteiro: antes o diário do Matheus era aplicado na
-  // Scarlet silenciosamente. Vazio = usa o cardápio padrão dela.
-  const other = person === 'matheus' ? buckets.scarlet : buckets.matheus;
-  return other.length > 0 ? '' : rawText;
+  const own = namedSections.find(s => nameRe.test(s.header));
+  return own ? own.lines.join('\n') : rawText;
 }
 
 /**
- * Interpreta o texto extraído de um PDF ou texto colado do diário alimentar da nutricionista.
+ * Interpreta o texto extraído de um PDF, imagem (OCR) ou texto colado do plano alimentar da nutricionista.
  * Separa em Manhã, Almoço, Tarde e Noite e extrai as quantidades em gramas/unidades.
  */
-export function parseNutritionDiaryText(rawText, person = 'matheus') {
-  const base = DEFAULT_NUTRITION_MEALS[person] || DEFAULT_NUTRITION_MEALS.matheus;
-  const scopedText = extractPersonSectionFromText(String(rawText || ''), person);
+export function parseNutritionDiaryText(rawText, optionsOrName = {}) {
+  const opts = typeof optionsOrName === 'string'
+    ? { personName: optionsOrName }
+    : (optionsOrName && typeof optionsOrName === 'object' ? optionsOrName : {});
+
+  const personName = opts.personName || '';
+  const fallbackMeals = opts.fallbackMeals || null;
+  const scopedText = extractPersonSectionFromText(String(rawText || ''), personName);
   const lines = scopedText
     .split(/\r?\n/)
     .map(l => l.replace(/\s+/g, ' ').trim())
@@ -366,23 +522,34 @@ export function parseNutritionDiaryText(rawText, person = 'matheus') {
 
   let activeMeal = null;
 
+  const stripHeaderPrefix = (rawLine) => rawLine
+    .replace(/^[\-•*\s]+/, '')
+    .replace(/^\d{1,2}\s*[:h]\s*\d{0,2}\s*[\-|–:|•]*\s*/i, '')
+    .replace(/^(?:\d+[.)]\s*)+/, '')
+    .replace(/^(?:refei[cç][aã]o\s*\d+\s*[\-|–:]*\s*)/i, '')
+    .trim();
+
   const detectMealHeader = (line) => {
-    const clean = line.replace(/^[\-•*\d.)\s]+/, '').trim();
-    // Cabeçalhos curtos ou com dois-pontos no início da linha
-    const isLikelyHeader = clean.length <= 55 || /[:\-–]/.test(clean);
+    const clean = stripHeaderPrefix(line);
+    if (!clean) return null;
+    const isLikelyHeader = clean.length <= 95 || /[:\-–|]/.test(clean);
     if (!isLikelyHeader) return null;
 
-    const headPart = clean.split(/[:\-–]/)[0].trim();
+    const headPart = clean
+      .split(/[:\-–|]/)[0]
+      .replace(/\(\s*\d{1,2}\s*[:h]\s*\d{0,2}\s*\)/gi, '')
+      .trim();
+
     if (/^(?:caf[eé]\s*(?:da\s*)?manh[aã]|desjejum|manh[aã]|1[ªa°]?\s*refei[cç][aã]o)(?=$|[\s:,\-–.)])/i.test(headPart)) {
       return 'manha';
     }
-    if (/^(?:almo[cç]o)(?=$|[\s:,\-–.)])/i.test(headPart)) {
+    if (/^(?:almo[cç]o|2[ªa°]?\s*refei[cç][aã]o)(?=$|[\s:,\-–.)])/i.test(headPart)) {
       return 'almoco';
     }
-    if (/^(?:lanche(?:\s*da)?\s*tarde|lanche|col[aá][cç][aã]o|caf[eé]\s*(?:da\s*)?tarde|tarde|pr[eé][\s-]?treino|p[oó]s[\s-]?treino)(?=$|[\s:,\-–.)])/i.test(headPart)) {
+    if (/^(?:lanche(?:\s*da)?\s*tarde|lanche(?:\s*\d+)?|col[aá][cç][aã]o|caf[eé]\s*(?:da\s*)?tarde|tarde|pr[eé][\s-]?treino|p[oó]s[\s-]?treino|3[ªa°]?\s*refei[cç][aã]o)(?=$|[\s:,\-–.)])/i.test(headPart)) {
       return 'tarde';
     }
-    if (/^(?:jantar|janta|noite|ceia|lanche(?:\s*da)?\s*noite)(?=$|[\s:,\-–.)])/i.test(headPart)) {
+    if (/^(?:jantar|janta|noite|ceia|lanche(?:\s*da)?\s*noite|4[ªa°]?\s*refei[cç][aã]o)(?=$|[\s:,\-–.)])/i.test(headPart)) {
       return 'noite';
     }
     return null;
@@ -392,16 +559,16 @@ export function parseNutritionDiaryText(rawText, person = 'matheus') {
     const detected = detectMealHeader(line);
     if (detected) {
       activeMeal = detected;
-      // Se houver conteúdo na mesma linha após ":" ou "-", preserva como item da refeição
-      const afterSep = line.replace(/^[^:\-–]+[:\-–]\s*/, '').trim();
-      if (afterSep && afterSep !== line && !/^\d{1,2}[:h]\d{2}$/i.test(afterSep)) {
+      const clean = stripHeaderPrefix(line);
+      const sepMatch = clean.match(/^[^:\-–|]+[:\-–|]\s*(.+)$/);
+      const afterSep = sepMatch ? sepMatch[1].trim() : '';
+      if (afterSep && !/^\(?\d{1,2}[:h]\d{2}\)?$/i.test(afterSep)) {
         buckets[activeMeal].push(afterSep);
       }
       continue;
     }
 
     if (activeMeal) {
-      // Ignora rodapés comuns de PDF de nutricionista
       if (/^(?:p[aá]gina\s+\d+|crn[\s:\-]*\d+|assinatura|observa[cç][oõ]es\s+gerais)/i.test(line)) {
         continue;
       }
@@ -409,7 +576,7 @@ export function parseNutritionDiaryText(rawText, person = 'matheus') {
     }
   }
 
-  const formatDesc = (arr, fallbackDesc) => {
+  const formatDesc = (arr, fallbackDesc = '') => {
     if (!arr || arr.length === 0) return fallbackDesc;
     return arr.join(' • ').replace(/\s*•\s*ou\s*•\s*/gi, ' ou ');
   };
@@ -424,66 +591,73 @@ export function parseNutritionDiaryText(rawText, person = 'matheus') {
   const tardePrimary = stripAltOptionsForQuantities(tardeText);
   const noitePrimary = stripAltOptionsForQuantities(noiteText);
 
-  const meatWords = 'carnes?(?:\\s+(?:bovina|su[ií]na|magra|mo[ií]da))?|frango|peito\\s+de\\s+frango|patinho|alcatra|bife[s]?|peixe|til[aá]pia|salm[aã]o|fil[eé](?:\\s+de\\s+(?:frango|peixe|til[aá]pia))?|prote[ií]na';
+  const meatWords = 'carnes?(?:\\s+(?:bovina|su[ií]na|magra|mo[ií]da))?|frango(?:\\s+(?:grelhado|desfiado|cozido))?|peito\\s+de\\s+frango|sobrecoxa|patinho|alcatra|m[uú]sculo|lombo|bife[s]?|peixe|til[aá]pia|salm[aã]o|atum|fil[eé](?:\\s+de\\s+(?:frango|peixe|til[aá]pia))?|prote[ií]na';
+  const arrozPattern = 'arroz(?:\\s+(?:branco|integral|cozido|parboilizado))?';
+  const feijaoPattern = 'feij[aã]o(?:\\s+(?:carioca|preto|cozido|fradinho))?|lentilha|gr[aã]o\\s+de\\s+bico';
+  const macarraoPattern = 'macarr[aã]o|massa|espaguete|penne';
+  const batataPattern = 'batata[\\s-]*doce|batata(?:\\s+(?:inglesa|cozida))?|pur[eê]\\s+de\\s+batata|mandioca|aipim|macaxeira|inhame';
+  const legumesPattern = 'legumes?|cenoura|abobrinha|br[oó]colis|couve[\\s-]*flor|beterraba|vagem|chuchu';
+  const paesPattern = 'p[aã](?:o|es)(?:\\s+(?:franc[eê]s|de\\s+forma|integral))?|bisnaguinha|rap\\s*10|wrap';
+  const frutasPattern = 'frutas?|banana[s]?|ma[cç][aã]s?|mam[aã]o|laranja[s]?|pera[s]?|mel[aã]o|abacaxi|morango[s]?|uva[s]?';
 
   const mentioned = (text, pattern) => !!text && new RegExp(`(?:${pattern})`, 'i').test(text);
 
-  // Regra: refeição descrita mas item não citado => 0 (a nutri tirou do plano).
-  // Item citado sem quantidade => mantém a quantidade prescrita do cardápio.
-  const gramsField = (text, pattern, baseValue, unitFallback = null) => {
-    if (!text) return baseValue;
+  const gramsField = (text, pattern, mentionedDefault, missingMealDefault = 0, unitFallback = null) => {
+    if (!text) return missingMealDefault;
     if (!mentioned(text, pattern)) return 0;
     const value = extractGramsFor(text, pattern, unitFallback);
-    return value === null ? baseValue : value;
+    return value === null ? mentionedDefault : value;
   };
 
-  const countField = (text, pattern, baseValue) => {
-    if (!text) return baseValue;
+  const countField = (text, pattern, mentionedDefault, missingMealDefault = 0, extraUnitPattern = '') => {
+    if (!text) return missingMealDefault;
     if (!mentioned(text, pattern)) return 0;
-    const value = extractCountFor(text, pattern);
-    return value === null ? baseValue : value;
+    const value = extractCountFor(text, pattern, extraUnitPattern);
+    return value === null ? mentionedDefault : value;
   };
 
-  const paesPattern = 'p[aã](?:o|es)(?:\\s+(?:franc[eê]s|de\\s+forma|integral))?';
-  const frutasPattern = 'frutas?|banana[s]?|ma[cç][aã]s?|mam[aã]o|laranja[s]?|pera[s]?|mel[aã]o';
+  const fb = fallbackMeals || createEmptyMeals();
+  const meatUnitFallback = { unitPattern: 'fil[eé][s]?|bife[s]?|posta[s]?', gramsPerUnit: 120 };
+  const arrozUnitFallback = { unitPattern: 'colher(?:es)?(?:\\s+de\\s+sopa)?', gramsPerUnit: 25 };
+  const feijaoUnitFallback = { unitPattern: 'concha[s]?', gramsPerUnit: 80 };
 
   const parsedMeals = {
-    nome: base.nome,
-    avatar: base.avatar,
+    nome: personName || 'Meu Plano',
+    avatar: '👤',
     manha: {
-      descricao: formatDesc(buckets.manha, base.manha.descricao),
-      paes: countField(manhaPrimary, paesPattern, base.manha.paes),
-      frutas: countField(manhaPrimary, frutasPattern, base.manha.frutas),
-      ovos: countField(manhaPrimary, 'ovos?', base.manha.ovos),
-      queijoG: gramsField(manhaPrimary, 'queijo(?:\\s+(?:mussarela|minas|prato|cottage|ricota|fatiado))?', base.manha.queijoG, { unitPattern: 'fatia[s]?', gramsPerUnit: 20 }),
-      requeijaoG: gramsField(manhaPrimary, 'requeij[aã]o|cream\\s*cheese', base.manha.requeijaoG, { unitPattern: 'colher(?:es)?(?:\\s+de\\s+(?:sopa|sobremesa))?', gramsPerUnit: 20 })
+      descricao: formatDesc(buckets.manha, fb.manha?.descricao || ''),
+      paes: countField(manhaPrimary, paesPattern, 1, fb.manha?.paes || 0, 'fatia[s]?\\s*(?:de\\s*)?'),
+      frutas: countField(manhaPrimary, frutasPattern, 1, fb.manha?.frutas || 0),
+      ovos: countField(manhaPrimary, 'ovos?', 2, fb.manha?.ovos || 0),
+      queijoG: gramsField(manhaPrimary, 'queijo(?:\\s+(?:mussarela|minas|prato|cottage|ricota|fatiado))?', 30, fb.manha?.queijoG || 0, { unitPattern: 'fatia[s]?', gramsPerUnit: 20 }),
+      requeijaoG: gramsField(manhaPrimary, 'requeij[aã]o|cream\\s*cheese', 20, fb.manha?.requeijaoG || 0, { unitPattern: 'colher(?:es)?(?:\\s+de\\s+(?:sopa|sobremesa))?', gramsPerUnit: 20 })
     },
     almoco: {
-      descricao: formatDesc(buckets.almoco, base.almoco.descricao),
-      arrozProntoG: gramsField(almocoPrimary, 'arroz(?:\\s+(?:branco|integral|cozido|parboilizado))?', base.almoco.arrozProntoG, { unitPattern: 'colher(?:es)?(?:\\s+de\\s+sopa)?', gramsPerUnit: 25 }),
-      feijaoProntoG: gramsField(almocoPrimary, 'feij[aã]o(?:\\s+(?:carioca|preto|cozido))?', base.almoco.feijaoProntoG, { unitPattern: 'concha[s]?', gramsPerUnit: 80 }),
-      carneProntaG: gramsField(almocoPrimary, meatWords, base.almoco.carneProntaG),
-      macarraoProntoG: mentioned(almocoPrimary, 'macarr[aã]o|massa|espaguete|penne')
-        ? (extractGramsFor(almocoPrimary, 'macarr[aã]o|massa|espaguete|penne') ?? 120)
-        : 0,
-      batataDoceProntaG: mentioned(almocoPrimary, 'batata[\\s-]*doce|mandioca|aipim|inhame')
-        ? (extractGramsFor(almocoPrimary, 'batata[\\s-]*doce|mandioca|aipim|inhame') ?? 120)
-        : 0,
-      legumesProntoG: mentioned(almocoPrimary, 'legumes?|cenoura|abobrinha|br[oó]colis|beterraba|vagem|chuchu')
-        ? (extractGramsFor(almocoPrimary, 'legumes?|cenoura|abobrinha|br[oó]colis|beterraba|vagem|chuchu') ?? 0)
-        : 0
+      descricao: formatDesc(buckets.almoco, fb.almoco?.descricao || ''),
+      arrozProntoG: gramsField(almocoPrimary, arrozPattern, 100, fb.almoco?.arrozProntoG || 0, arrozUnitFallback),
+      feijaoProntoG: gramsField(almocoPrimary, feijaoPattern, 80, fb.almoco?.feijaoProntoG || 0, feijaoUnitFallback),
+      carneProntaG: gramsField(almocoPrimary, meatWords, 130, fb.almoco?.carneProntaG || 0, meatUnitFallback),
+      macarraoProntoG: gramsField(almocoPrimary, macarraoPattern, 120, fb.almoco?.macarraoProntoG || 0),
+      batataDoceProntaG: gramsField(almocoPrimary, batataPattern, 120, fb.almoco?.batataDoceProntaG || 0),
+      legumesProntoG: gramsField(almocoPrimary, legumesPattern, 0, fb.almoco?.legumesProntoG || 0)
     },
     tarde: {
-      descricao: formatDesc(buckets.tarde, base.tarde.descricao),
-      frutas: countField(tardePrimary, frutasPattern, base.tarde.frutas),
-      yopro: countField(tardePrimary, 'yo\\s*-?\\s*pro', base.tarde.yopro || 0),
-      wheyG: gramsField(tardePrimary, 'whey(?:\\s+protein)?', base.tarde.wheyG || 0, { unitPattern: 'scoop[s]?|medidor(?:es)?|dosador(?:es)?', gramsPerUnit: 30 }),
-      leiteEmPoG: gramsField(tardePrimary, 'leite\\s*(?:em\\s*)?p[oó]', base.tarde.leiteEmPoG || 0, { unitPattern: 'colher(?:es)?(?:\\s+de\\s+sopa)?', gramsPerUnit: 10 })
+      descricao: formatDesc(buckets.tarde, fb.tarde?.descricao || ''),
+      frutas: countField(tardePrimary, frutasPattern, 1, fb.tarde?.frutas || 0),
+      yopro: countField(tardePrimary, 'yo\\s*-?\\s*pro|iogurte\\s*proteico', 1, fb.tarde?.yopro || 0),
+      wheyG: gramsField(tardePrimary, 'whey(?:\\s+protein)?', 30, fb.tarde?.wheyG || 0, { unitPattern: 'scoop[s]?|medidor(?:es)?|dosador(?:es)?', gramsPerUnit: 30 }),
+      leiteEmPoG: gramsField(tardePrimary, 'leite\\s*(?:em\\s*)?p[oó]', 20, fb.tarde?.leiteEmPoG || 0, { unitPattern: 'colher(?:es)?(?:\\s+de\\s+sopa)?', gramsPerUnit: 10 })
     },
     noite: {
-      descricao: formatDesc(buckets.noite, base.noite.descricao),
-      paes: countField(noitePrimary, paesPattern, base.noite.paes),
-      carneProntaG: gramsField(noitePrimary, meatWords, base.noite.carneProntaG)
+      descricao: formatDesc(buckets.noite, fb.noite?.descricao || ''),
+      paes: countField(noitePrimary, paesPattern, 1, fb.noite?.paes || 0, 'fatia[s]?\\s*(?:de\\s*)?'),
+      carneProntaG: gramsField(noitePrimary, meatWords, 130, fb.noite?.carneProntaG || 0, meatUnitFallback),
+      arrozProntoG: gramsField(noitePrimary, arrozPattern, 100, fb.noite?.arrozProntoG || 0, arrozUnitFallback),
+      feijaoProntoG: gramsField(noitePrimary, feijaoPattern, 80, fb.noite?.feijaoProntoG || 0, feijaoUnitFallback),
+      macarraoProntoG: gramsField(noitePrimary, macarraoPattern, 120, fb.noite?.macarraoProntoG || 0),
+      batataDoceProntaG: gramsField(noitePrimary, batataPattern, 120, fb.noite?.batataDoceProntaG || 0),
+      legumesProntoG: gramsField(noitePrimary, legumesPattern, 0, fb.noite?.legumesProntoG || 0),
+      ovos: countField(noitePrimary, 'ovos?', 2, fb.noite?.ovos || 0)
     }
   };
 
@@ -497,52 +671,54 @@ export function parseNutritionDiaryText(rawText, person = 'matheus') {
 }
 
 /**
- * Calcula o resumo diário consolidado do casal (pronto e cru), ou individual (matheus / scarlet)
+ * Calcula o resumo diário consolidado para 1 ou N perfis ativos.
  */
-export function getDailyNutritionSummary(meals = DEFAULT_NUTRITION_MEALS, factors = COOKING_FACTORS, person = 'casal') {
-  const m = meals.matheus;
-  const s = meals.scarlet;
-  const useMatheus = person === 'casal' || person === 'matheus';
-  const useScarlet = person === 'casal' || person === 'scarlet';
-  const pick = (mVal, sVal) => (useMatheus ? (Number(mVal) || 0) : 0) + (useScarlet ? (Number(sVal) || 0) : 0);
+export function getDailyNutritionSummary(mealsInput = null, factors = COOKING_FACTORS, personFilter = 'all') {
+  const activeProfiles = resolveActiveProfiles(mealsInput, personFilter);
+  const sum = (fn) => activeProfiles.reduce((acc, p) => acc + (Number(fn(p.meals)) || 0), 0);
 
-  // Pronto diário
-  const arrozAlmocoProntoG = pick(m.almoco.arrozProntoG, s.almoco.arrozProntoG); // 190g
-  const feijaoAlmocoProntoG = pick(m.almoco.feijaoProntoG, s.almoco.feijaoProntoG); // 170g
-  const carneAlmocoProntaG = pick(m.almoco.carneProntaG, s.almoco.carneProntaG); // 260g
-  const macarraoAlmocoProntoG = pick(m.almoco.macarraoProntoG, s.almoco.macarraoProntoG); // 0g padrão
-  const batataDoceAlmocoProntaG = pick(m.almoco.batataDoceProntaG, s.almoco.batataDoceProntaG); // 0g padrão
-  const legumesAlmocoProntoG = pick(m.almoco.legumesProntoG, s.almoco.legumesProntoG); // 0g padrão
-  const carneNoiteProntaG = pick(m.noite.carneProntaG, s.noite.carneProntaG); // 280g
-  const carneTotalProntaG = carneAlmocoProntaG + carneNoiteProntaG; // 540g
+  // Almoço
+  const arrozAlmocoProntoG = sum(m => m.almoco.arrozProntoG);
+  const feijaoAlmocoProntoG = sum(m => m.almoco.feijaoProntoG);
+  const carneAlmocoProntaG = sum(m => m.almoco.carneProntaG);
+  const macarraoAlmocoProntoG = sum(m => m.almoco.macarraoProntoG);
+  const batataDoceAlmocoProntaG = sum(m => m.almoco.batataDoceProntaG);
+  const legumesAlmocoProntoG = sum(m => m.almoco.legumesProntoG);
 
-  const paesTotal = pick(m.manha.paes, s.manha.paes) + pick(m.noite.paes, s.noite.paes); // 4
-  const frutasTotal = pick(m.manha.frutas, s.manha.frutas) + pick(m.tarde.frutas, s.tarde.frutas); // 4
-  const yoproTotal = pick(m.tarde.yopro, s.tarde.yopro); // 1
-  const wheyTotalG = pick(m.tarde.wheyG, s.tarde.wheyG); // 30
-  const leiteEmPoTotalG = pick(m.tarde.leiteEmPoG, s.tarde.leiteEmPoG); // 20
-  const ovosTotal = pick(m.manha.ovos, s.manha.ovos); // 2 a 4
-  const queijoTotalG = pick(m.manha.queijoG, s.manha.queijoG); // ~40
-  const requeijaoTotalG = pick(m.manha.requeijaoG, s.manha.requeijaoG); // ~40
+  // Noite / Jantar
+  const carneNoiteProntaG = sum(m => m.noite.carneProntaG);
+  const arrozNoiteProntoG = sum(m => m.noite.arrozProntoG);
+  const feijaoNoiteProntoG = sum(m => m.noite.feijaoProntoG);
+  const macarraoNoiteProntoG = sum(m => m.noite.macarraoProntoG);
+  const batataDoceNoiteProntaG = sum(m => m.noite.batataDoceProntaG);
+  const legumesNoiteProntoG = sum(m => m.noite.legumesProntoG);
+  const ovosNoite = sum(m => m.noite.ovos);
 
-  // Conversão In Natura (Cru / Seco). Fallbacks evitam NaN quando um chamador
-  // passa um objeto parcial de fatores (a UI sempre passa COOKING_FACTORS).
+  // Totais combinados do dia
+  const carneTotalProntaG = carneAlmocoProntaG + carneNoiteProntaG;
+  const arrozTotalProntoG = arrozAlmocoProntoG + arrozNoiteProntoG;
+  const feijaoTotalProntoG = feijaoAlmocoProntoG + feijaoNoiteProntoG;
+  const macarraoTotalProntoG = macarraoAlmocoProntoG + macarraoNoiteProntoG;
+  const batataDoceTotalProntaG = batataDoceAlmocoProntaG + batataDoceNoiteProntaG;
+  const legumesTotalProntoG = legumesAlmocoProntoG + legumesNoiteProntoG;
+
+  const paesTotal = sum(m => m.manha.paes + m.noite.paes);
+  const frutasTotal = sum(m => m.manha.frutas + m.tarde.frutas);
+  const yoproTotal = sum(m => m.tarde.yopro);
+  const wheyTotalG = sum(m => m.tarde.wheyG);
+  const leiteEmPoTotalG = sum(m => m.tarde.leiteEmPoG);
+  const ovosTotal = sum(m => m.manha.ovos + m.noite.ovos);
+  const queijoTotalG = sum(m => m.manha.queijoG);
+  const requeijaoTotalG = sum(m => m.manha.requeijaoG);
+
   const carneMult = factors.carneCruaMult || (900 / 540);
   const arrozDiv = factors.arrozCruDiv || 2.2;
   const feijaoDiv = factors.feijaoCruDiv || 2.6;
   const macDiv = factors.macarraoCruDiv || 2.5;
   const batRend = factors.batataDoceBrutaRend || 0.90;
-  const carneAlmocoCruaG = Math.round(carneAlmocoProntaG * carneMult); // ~433g
-  const carneNoiteCruaG = Math.round(carneNoiteProntaG * carneMult); // ~467g
-  const carneTotalCruaG = Math.round(carneTotalProntaG * carneMult); // ~900g
-
-  const arrozCruG = Math.round(arrozAlmocoProntoG / arrozDiv); // ~86g
-  const feijaoCruG = Math.round(feijaoAlmocoProntoG / feijaoDiv); // ~65g
-  const macarraoCruG = Math.round(macarraoAlmocoProntoG / macDiv);
-  const batataDoceCruaG = Math.round(batataDoceAlmocoProntaG / batRend);
-  const legumesCruG = Math.round(legumesAlmocoProntoG / 0.85);
 
   return {
+    peopleCount: activeProfiles.length,
     prontoDiario: {
       arrozAlmocoProntoG,
       feijaoAlmocoProntoG,
@@ -550,7 +726,18 @@ export function getDailyNutritionSummary(meals = DEFAULT_NUTRITION_MEALS, factor
       macarraoAlmocoProntoG,
       batataDoceAlmocoProntaG,
       legumesAlmocoProntoG,
+      arrozNoiteProntoG,
+      feijaoNoiteProntoG,
       carneNoiteProntaG,
+      macarraoNoiteProntoG,
+      batataDoceNoiteProntaG,
+      legumesNoiteProntoG,
+      ovosNoite,
+      arrozTotalProntoG,
+      feijaoTotalProntoG,
+      macarraoTotalProntoG,
+      batataDoceTotalProntaG,
+      legumesTotalProntoG,
       carneTotalProntaG,
       paesTotal,
       frutasTotal,
@@ -562,14 +749,14 @@ export function getDailyNutritionSummary(meals = DEFAULT_NUTRITION_MEALS, factor
       requeijaoTotalG
     },
     inNaturaDiario: {
-      arrozCruG,
-      feijaoCruG,
-      macarraoCruG,
-      batataDoceCruaG,
-      legumesCruG,
-      carneAlmocoCruaG,
-      carneNoiteCruaG,
-      carneTotalCruaG
+      arrozCruG: Math.round(arrozTotalProntoG / arrozDiv),
+      feijaoCruG: Math.round(feijaoTotalProntoG / feijaoDiv),
+      macarraoCruG: Math.round(macarraoTotalProntoG / macDiv),
+      batataDoceCruaG: Math.round(batataDoceTotalProntaG / batRend),
+      legumesCruG: Math.round(legumesTotalProntoG / 0.85),
+      carneAlmocoCruaG: Math.round(carneAlmocoProntaG * carneMult),
+      carneNoiteCruaG: Math.round(carneNoiteProntaG * carneMult),
+      carneTotalCruaG: Math.round(carneTotalProntaG * carneMult)
     }
   };
 }
@@ -577,10 +764,10 @@ export function getDailyNutritionSummary(meals = DEFAULT_NUTRITION_MEALS, factor
 export const MARMITAS_ITEM_GROUPS = ['carne', 'arroz', 'feijao', 'paes_frutas', 'laticinios'];
 
 /**
- * Catálogo real de Saladas, Legumes para Cozinhar e Frutas Semanais do casal (Matheus & Scarlet)
+ * Catálogo de Saladas, Legumes para Cozinhar e Frutas Semanais
+ * escalonado dinamicamente pelo número de pessoas e dias.
  */
 export const HORTIFRUTI_WEEKLY_CATALOG = [
-  // --- SALADAS FRESCAS ---
   {
     id: 'alface',
     name: 'Alface',
@@ -589,12 +776,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 4.50,
-    calcQty: (dias) => {
-      const weeks = Math.max(1, Math.round(dias / 7));
-      const pes = Math.max(1, weeks * 2);
+    calcQty: (dias, peopleCount = 1) => {
+      const pes = Math.max(1, Math.round((dias / 7) * Math.max(1, peopleCount)));
       return { qtyNum: pes, qtyText: `${pes} ${pes === 1 ? 'pé' : 'pés'}`, label: `Alface (${pes} ${pes === 1 ? 'pé' : 'pés'})` };
     },
-    notes: 'Salada fresca da semana'
+    notes: 'Salada fresca do período'
   },
   {
     id: 'tomate',
@@ -604,8 +790,8 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.50,
-    calcQty: (dias) => {
-      const un = Math.max(2, Math.round((dias / 7) * 6));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(2, Math.round((dias / 7) * 3 * Math.max(1, peopleCount)));
       return { qtyNum: un, qtyText: `${un} un`, label: `Tomate (${un} un)` };
     },
     notes: 'Salada do dia a dia'
@@ -618,13 +804,12 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 8.90,
-    calcQty: (dias) => {
-      const bdj = Math.max(1, Math.round(dias / 7));
+    calcQty: (dias, peopleCount = 1) => {
+      const bdj = Math.max(1, Math.round((dias / 7) * Math.max(1, peopleCount / 2)));
       return { qtyNum: bdj, qtyText: `${bdj} ${bdj === 1 ? 'bandeja' : 'bandejas'}`, label: `Tomate Cereja (${bdj} ${bdj === 1 ? 'bandeja' : 'bandejas'})` };
     },
     notes: 'Salada rápida e acompanhamento das marmitas'
   },
-  // --- LEGUMES PARA COZINHAR (MARMITAS) ---
   {
     id: 'cenoura',
     name: 'Cenoura para cozinhar',
@@ -633,12 +818,12 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.40,
-    calcQty: (dias) => {
-      const un = Math.max(2, Math.round((dias / 7) * 4));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * 2 * Math.max(1, peopleCount)));
       const g = un * 150;
       return { qtyNum: un, qtyText: `${un} un (~${g}g)`, label: `Cenoura para cozinhar (${un} un / ~${g}g)` };
     },
-    notes: 'Cozinhar e porcionar nas marmitas de almoço'
+    notes: 'Cozinhar e porcionar nas marmitas'
   },
   {
     id: 'beterraba',
@@ -648,12 +833,12 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.50,
-    calcQty: (dias) => {
-      const un = Math.max(2, Math.round((dias / 7) * 3));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * 1.5 * Math.max(1, peopleCount)));
       const g = un * 160;
       return { qtyNum: un, qtyText: `${un} un (~${g}g)`, label: `Beterraba para cozinhar (${un} un / ~${g}g)` };
     },
-    notes: 'Cozinhar e porcionar nas marmitas de almoço'
+    notes: 'Cozinhar e porcionar nas marmitas'
   },
   {
     id: 'chuchu',
@@ -663,14 +848,13 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.30,
-    calcQty: (dias) => {
-      const un = Math.max(2, Math.round((dias / 7) * 3));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * 1.5 * Math.max(1, peopleCount)));
       const g = un * 180;
       return { qtyNum: un, qtyText: `${un} un (~${g}g)`, label: `Chuchu para cozinhar (${un} un / ~${g}g)` };
     },
-    notes: 'Cozinhar e porcionar nas marmitas de almoço'
+    notes: 'Cozinhar e porcionar nas marmitas'
   },
-  // --- FRUTAS SEMANAIS DO CASAL ---
   {
     id: 'banana',
     name: 'Banana',
@@ -679,12 +863,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.10,
-    calcQty: (dias, person = 'casal') => {
-      const perDay = person === 'casal' ? 2 : 1; // 1 pra cada por dia
-      const un = Math.max(1, dias * perDay);
-      return { qtyNum: un, qtyText: `${un} un`, label: `Banana (${un} un — 1/dia ${person === 'casal' ? 'para cada' : ''})`.replace(/\s+\)/, ')') };
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, dias * Math.max(1, peopleCount));
+      return { qtyNum: un, qtyText: `${un} un`, label: `Banana (${un} un)` };
     },
-    notes: '1 unidade para cada por dia'
+    notes: '1 unidade por pessoa/dia'
   },
   {
     id: 'maca',
@@ -694,16 +877,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 1.80,
-    calcQty: (dias, person = 'casal') => {
-      if (person === 'scarlet') {
-        const unS = Math.max(2, Math.round((dias / 7) * 3));
-        return { qtyNum: unS, qtyText: `${unS} un`, label: `Maçã (${unS} un)` };
-      }
-      // 1 por dia para o Matheus (às vezes menos -> ~6 por semana de 7d)
-      const un = Math.max(1, Math.round((dias / 7) * 6));
-      return { qtyNum: un, qtyText: `${un} un`, label: `Maçã (${un} un — Matheus ~1/dia)` };
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * 3 * Math.max(1, peopleCount)));
+      return { qtyNum: un, qtyText: `${un} un`, label: `Maçã (${un} un)` };
     },
-    notes: '1 por dia para o Matheus (às vezes menos)'
+    notes: 'Fruta prática para lanches'
   },
   {
     id: 'uva',
@@ -713,11 +891,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 11.90,
-    calcQty: (dias) => {
-      const cx = Math.max(1, Math.round(dias / 7));
+    calcQty: (dias, peopleCount = 1) => {
+      const cx = Math.max(1, Math.round((dias / 7) * Math.max(1, peopleCount / 2)));
       return { qtyNum: cx, qtyText: `${cx} ${cx === 1 ? 'caixa 500g' : 'caixas 500g'}`, label: `Uvas (${cx} ${cx === 1 ? 'caixa de 500g' : 'caixas de 500g'})` };
     },
-    notes: '1 caixa de 500g dá para a semana'
+    notes: 'Pronta para consumo na semana'
   },
   {
     id: 'mamao',
@@ -727,11 +905,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: true,
     optional: false,
     unitPrice: 9.50,
-    calcQty: (dias) => {
-      const un = Math.max(1, Math.round(dias / 7));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * Math.max(1, peopleCount / 2)));
       return { qtyNum: un, qtyText: `${un} un grande`, label: `Mamão Papaia Grande (${un} un)` };
     },
-    notes: '1 papaia grande é suficiente para a semana'
+    notes: 'Para café da manhã ou lanche'
   },
   {
     id: 'morango_congelado',
@@ -741,11 +919,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: false,
     optional: true,
     unitPrice: 16.90,
-    calcQty: (dias) => {
-      const pct = Math.max(1, Math.round(dias / 15));
+    calcQty: (dias, peopleCount = 1) => {
+      const pct = Math.max(1, Math.round((dias / 15) * Math.max(1, peopleCount / 2)));
       return { qtyNum: pct, qtyText: `${pct} ${pct === 1 ? 'pacote' : 'pacotes'}`, label: `Morango Congelado (${pct} ${pct === 1 ? 'pacote' : 'pacotes'})` };
     },
-    notes: 'Opcional — às vezes deixamos no freezer para bater com whey/vitamina'
+    notes: 'Opcional — ótimo para bater com whey ou vitamina'
   },
   {
     id: 'melancia',
@@ -755,11 +933,11 @@ export const HORTIFRUTI_WEEKLY_CATALOG = [
     defaultChecked: false,
     optional: true,
     unitPrice: 14.00,
-    calcQty: (dias) => {
-      const un = Math.max(1, Math.round(dias / 7));
+    calcQty: (dias, peopleCount = 1) => {
+      const un = Math.max(1, Math.round((dias / 7) * Math.max(1, peopleCount / 2)));
       return { qtyNum: un, qtyText: `${un} banda (1/4 a 1/2)`, label: `Melancia — 1/4 a 1/2 (${un} un)` };
     },
-    notes: 'Opcional — às vezes pegamos 1/4 a 1/2 melancia na semana'
+    notes: 'Opcional — fruta leve para a semana'
   }
 ];
 
@@ -775,15 +953,7 @@ export function resolveSelectedHortifruti(selectedHortifruti = null) {
 }
 
 /**
- * Calcula a distribuição de dias entre Carne Bovina, Frango e Suína para o período selecionado.
- * Presets:
- * - 'padrao': sem divisão separada (100% fator padrão x1.67)
- * - 'misto': ~3/7 Bovina, ~3/7 Frango, ~1/7 Suína
- * - 'bovina_frango': 50% Bovina, 50% Frango
- * - 'so_frango': 100% Frango
- * - 'so_bovina': 100% Bovina
- * - 'so_suina': 100% Suína
- * - 'custom': usa os dias { bovina, frango, suina } informados pelo usuário
+ * Calcula a distribuição de dias entre Carne Bovina, Frango e Suína.
  */
 export function resolveMeatDaysSplit(dias = 7, meatSplit = null) {
   const safeDias = Math.max(1, Math.min(365, Math.round(Number(dias) || 7)));
@@ -812,16 +982,10 @@ export function resolveMeatDaysSplit(dias = 7, meatSplit = null) {
     frangoDays = Math.max(0, safeDias - bovinaDays);
     suinaDays = 0;
   } else if (mode === 'so_frango') {
-    bovinaDays = 0;
     frangoDays = safeDias;
-    suinaDays = 0;
   } else if (mode === 'so_bovina') {
     bovinaDays = safeDias;
-    frangoDays = 0;
-    suinaDays = 0;
   } else if (mode === 'so_suina') {
-    bovinaDays = 0;
-    frangoDays = 0;
     suinaDays = safeDias;
   } else {
     bovinaDays = Math.max(0, Math.round(Number(meatSplit.bovinaDays ?? meatSplit.bovina ?? 0)));
@@ -843,16 +1007,7 @@ export function resolveMeatDaysSplit(dias = 7, meatSplit = null) {
 }
 
 /**
- * Calcula a distribuição de dias entre Arroz, Macarrão e Batata-Doce para o período selecionado.
- * Presets:
- * - 'padrao': 100% Arroz (fator padrão /2.2)
- * - 'misto': ~3/7 Arroz, ~2/7 Macarrão, ~2/7 Batata-Doce
- * - 'arroz_macarrao': 50% Arroz, 50% Macarrão
- * - 'arroz_batata': 50% Arroz, 50% Batata-Doce
- * - 'so_macarrao': 100% Macarrão (/2.5)
- * - 'so_batata_doce': 100% Batata-Doce (0.90x c/ casca)
- * - 'so_arroz': 100% Arroz (/2.2)
- * - 'custom': usa os dias { arrozDays, macarraoDays, batataDoceDays } informados pelo usuário
+ * Calcula a distribuição de dias entre Arroz, Macarrão e Batata-Doce.
  */
 export function resolveCarbDaysSplit(dias = 7, carbSplit = null) {
   const safeDias = Math.max(1, Math.min(365, Math.round(Number(dias) || 7)));
@@ -879,23 +1034,15 @@ export function resolveCarbDaysSplit(dias = 7, carbSplit = null) {
   } else if (mode === 'arroz_macarrao') {
     arrozDays = Math.ceil(safeDias / 2);
     macarraoDays = Math.max(0, safeDias - arrozDays);
-    batataDoceDays = 0;
   } else if (mode === 'arroz_batata') {
     arrozDays = Math.ceil(safeDias / 2);
-    macarraoDays = 0;
     batataDoceDays = Math.max(0, safeDias - arrozDays);
   } else if (mode === 'so_macarrao') {
-    arrozDays = 0;
     macarraoDays = safeDias;
-    batataDoceDays = 0;
   } else if (mode === 'so_batata_doce') {
-    arrozDays = 0;
-    macarraoDays = 0;
     batataDoceDays = safeDias;
   } else if (mode === 'so_arroz') {
     arrozDays = safeDias;
-    macarraoDays = 0;
-    batataDoceDays = 0;
   } else {
     arrozDays = Math.max(0, Math.round(Number(carbSplit.arrozDays ?? carbSplit.arroz ?? 0)));
     macarraoDays = Math.max(0, Math.round(Number(carbSplit.macarraoDays ?? carbSplit.macarrao ?? 0)));
@@ -916,99 +1063,90 @@ export function resolveCarbDaysSplit(dias = 7, carbSplit = null) {
 }
 
 /**
- * Calcula e permite editar a quantidade de pães no período para Matheus e Scarlet
- * (ex: quando a Scarlet não come pão na semana, come apenas 1/dia ou quando o casal
- * quer digitar uma quantidade personalizada de pães para a lista de compras).
- * Presets:
- * - 'padrao': usa a prescrição diária do cardápio (Matheus 2/dia + Scarlet 2/dia = 28 pães em 7d)
- * - 'scarlet_sem_pao': Scarlet 0 pães no período, Matheus mantém o padrão (14 pães em 7d)
- * - 'scarlet_1_pao': Scarlet 1 pão/dia (7 pães em 7d), Matheus mantém o padrão (21 pães em 7d)
- * - 'sem_pao': 0 pães para ambos
- * - 'custom': permite ajustar individualmente { matheusPaes, scarletPaes } ou { totalPaes }
+ * Calcula e permite ajustar a quantidade de pães no período para qualquer número de perfis.
  */
-export function resolveBreadPlan(dias = 7, meals = DEFAULT_NUTRITION_MEALS, person = 'casal', breadOpt = null, escopo = 'completo') {
+export function resolveBreadPlan(dias = 7, mealsInput = null, personFilter = 'all', breadOpt = null, escopo = 'completo') {
   const safeDias = Math.max(1, Math.min(365, Math.round(Number(dias) || 7)));
-  const m = (meals && meals.matheus) || DEFAULT_NUTRITION_MEALS.matheus;
-  const s = (meals && meals.scarlet) || DEFAULT_NUTRITION_MEALS.scarlet;
+  const activeProfiles = resolveActiveProfiles(mealsInput, personFilter);
   const isJantarOnly = escopo === 'jantar';
 
-  const matheusPaesDia = (isJantarOnly ? 0 : (Number(m?.manha?.paes) || 0)) + (Number(m?.noite?.paes) || 0);
-  const scarletPaesDia = (isJantarOnly ? 0 : (Number(s?.manha?.paes) || 0)) + (Number(s?.noite?.paes) || 0);
+  const defaultByPerson = {};
+  let defaultTotalPaes = 0;
 
-  const includeMatheus = person === 'casal' || person === 'matheus';
-  const includeScarlet = person === 'casal' || person === 'scarlet';
-
-  const defaultMatheusPaes = includeMatheus ? (matheusPaesDia * safeDias) : 0;
-  const defaultScarletPaes = includeScarlet ? (scarletPaesDia * safeDias) : 0;
-  const defaultTotalPaes = defaultMatheusPaes + defaultScarletPaes;
-
-  if (!breadOpt || typeof breadOpt !== 'object' || !breadOpt.mode || breadOpt.mode === 'padrao') {
-    return {
-      mode: 'padrao',
-      isCustom: false,
-      matheusPaes: defaultMatheusPaes,
-      scarletPaes: defaultScarletPaes,
-      totalPaes: defaultTotalPaes,
-      defaultMatheusPaes,
-      defaultScarletPaes,
-      defaultTotalPaes,
-      effectivePerDay: +(defaultTotalPaes / safeDias).toFixed(1)
-    };
+  for (const p of activeProfiles) {
+    const perDay = (isJantarOnly ? 0 : (Number(p.meals.manha.paes) || 0)) + (Number(p.meals.noite.paes) || 0);
+    const val = perDay * safeDias;
+    defaultByPerson[p.id] = val;
+    defaultTotalPaes += val;
   }
 
-  const mode = breadOpt.mode;
-  let matheusPaes = defaultMatheusPaes;
-  let scarletPaes = defaultScarletPaes;
+  const mode = (breadOpt && typeof breadOpt === 'object' && breadOpt.mode) ? breadOpt.mode : 'padrao';
+  const byPerson = { ...defaultByPerson };
 
-  if (mode === 'scarlet_sem_pao') {
-    scarletPaes = 0;
-  } else if (mode === 'scarlet_1_pao') {
-    scarletPaes = includeScarlet ? safeDias : 0;
-  } else if (mode === 'sem_pao') {
-    matheusPaes = 0;
-    scarletPaes = 0;
-  } else {
-    if (breadOpt.totalPaes !== undefined && breadOpt.totalPaes !== null && breadOpt.matheusPaes === undefined && breadOpt.scarletPaes === undefined) {
-      const targetTotal = Math.max(0, Math.round(Number(breadOpt.totalPaes) || 0));
-      if (!includeMatheus) {
-        matheusPaes = 0;
-        scarletPaes = targetTotal;
-      } else if (!includeScarlet) {
-        matheusPaes = targetTotal;
-        scarletPaes = 0;
-      } else {
-        // Prioriza manter os pães do Matheus e ajusta a diferença na Scarlet (já que ela às vezes não come pão)
-        matheusPaes = Math.min(defaultMatheusPaes, targetTotal);
-        scarletPaes = Math.max(0, targetTotal - matheusPaes);
+  if (mode === 'sem_pao') {
+    for (const p of activeProfiles) byPerson[p.id] = 0;
+  } else if (mode === 'um_por_dia') {
+    for (const p of activeProfiles) byPerson[p.id] = defaultByPerson[p.id] > 0 ? safeDias : 0;
+  } else if (mode === 'custom') {
+    if (breadOpt.byPerson && typeof breadOpt.byPerson === 'object') {
+      for (const p of activeProfiles) {
+        const val = breadOpt.byPerson[p.id];
+        if (val !== undefined && val !== null) {
+          byPerson[p.id] = Math.max(0, Math.round(Number(val) || 0));
+        }
       }
-    } else {
-      matheusPaes = includeMatheus ? Math.max(0, Math.round(Number(breadOpt.matheusPaes ?? defaultMatheusPaes))) : 0;
-      scarletPaes = includeScarlet ? Math.max(0, Math.round(Number(breadOpt.scarletPaes ?? defaultScarletPaes))) : 0;
+    } else if (breadOpt.totalPaes !== undefined && breadOpt.totalPaes !== null) {
+      let remaining = Math.max(0, Math.round(Number(breadOpt.totalPaes) || 0));
+      activeProfiles.forEach((p, idx) => {
+        if (idx === activeProfiles.length - 1) {
+          byPerson[p.id] = remaining;
+        } else {
+          const share = Math.min(defaultByPerson[p.id], remaining);
+          byPerson[p.id] = share;
+          remaining -= share;
+        }
+      });
     }
   }
 
-  const totalPaes = matheusPaes + scarletPaes;
+  const totalPaes = activeProfiles.reduce((acc, p) => acc + (byPerson[p.id] || 0), 0);
+
   return {
     mode,
-    isCustom: true,
-    matheusPaes,
-    scarletPaes,
+    isCustom: mode !== 'padrao',
+    byPerson,
+    defaultByPerson,
+    profiles: activeProfiles.map(p => ({
+      id: p.id,
+      nome: p.nome,
+      avatar: p.avatar,
+      paes: byPerson[p.id] || 0,
+      defaultPaes: defaultByPerson[p.id] || 0
+    })),
     totalPaes,
-    defaultMatheusPaes,
-    defaultScarletPaes,
     defaultTotalPaes,
     effectivePerDay: +(totalPaes / safeDias).toFixed(1)
   };
 }
 
 /**
- * Calcula o planejamento completo de compras e marmitas para N dias (ex: 3, 7, 15, 30 dias),
- * permite filtrar por grupos específicos e suporta divisão de carnes (Bovina, Frango, Suína),
- * substituição/divisão de carboidratos (Arroz, Macarrão, Batata-Doce) e ajuste de pães.
+ * Calcula o planejamento completo de compras e marmitas para N dias.
  */
-export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEFAULT_NUTRITION_MEALS, factors = COOKING_FACTORS, person = 'casal', selectedItems = null, meatSplitOpt = null, selectedHortifruti = null, carbSplitOpt = null, breadOpt = null) {
+export function calculateMarmitasPlan(
+  dias = 7,
+  escopo = 'completo',
+  mealsInput = null,
+  factors = COOKING_FACTORS,
+  personFilter = 'all',
+  selectedItems = null,
+  meatSplitOpt = null,
+  selectedHortifruti = null,
+  carbSplitOpt = null,
+  breadOpt = null
+) {
   const safeDias = Math.max(1, Math.min(365, Math.round(Number(dias) || 7)));
-  const daily = getDailyNutritionSummary(meals, factors, person);
+  const activeProfiles = resolveActiveProfiles(mealsInput, personFilter);
+  const daily = getDailyNutritionSummary(activeProfiles, factors, 'all');
   const isAlmocoOnly = escopo === 'almoco';
   const isJantarOnly = escopo === 'jantar';
 
@@ -1061,12 +1199,8 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
   let suinaCruaG = 0;
 
   if (isSplitByMeal) {
-    const defaultAlmocoOpt = rawMeatMode === 'almoco_bovina_janta_frango'
-      ? { mode: 'so_bovina' }
-      : { mode: 'so_frango' };
-    const defaultJantarOpt = rawMeatMode === 'almoco_bovina_janta_frango'
-      ? { mode: 'so_frango' }
-      : { mode: 'so_bovina' };
+    const defaultAlmocoOpt = rawMeatMode === 'almoco_bovina_janta_frango' ? { mode: 'so_bovina' } : { mode: 'so_frango' };
+    const defaultJantarOpt = rawMeatMode === 'almoco_bovina_janta_frango' ? { mode: 'so_frango' } : { mode: 'so_bovina' };
 
     const almocoSplit = resolveMeatDaysSplit(
       safeDias,
@@ -1103,22 +1237,15 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
   } else {
     split = resolveMeatDaysSplit(safeDias, meatSplitOpt);
     bovinaProntaG = dailyCarneProntaG * split.bovinaDays;
-    bovinaCruaG = split.isSplitActive
-      ? Math.round(bovinaProntaG * bovMult)
-      : dailyCarneCruaPadraoG * safeDias;
+    bovinaCruaG = split.isSplitActive ? Math.round(bovinaProntaG * bovMult) : dailyCarneCruaPadraoG * safeDias;
     frangoProntaG = dailyCarneProntaG * split.frangoDays;
     frangoCruaG = Math.round(frangoProntaG * frangoMult);
     suinaProntaG = dailyCarneProntaG * split.suinaDays;
     suinaCruaG = Math.round(suinaProntaG * suinaMult);
   }
 
-  // Carnes consolidadas
-  const carneProntaG = split.isSplitActive
-    ? (bovinaProntaG + frangoProntaG + suinaProntaG)
-    : (dailyCarneProntaG * safeDias);
-  const carneCruaG = split.isSplitActive
-    ? (bovinaCruaG + frangoCruaG + suinaCruaG)
-    : (dailyCarneCruaPadraoG * safeDias);
+  const carneProntaG = split.isSplitActive ? (bovinaProntaG + frangoProntaG + suinaProntaG) : (dailyCarneProntaG * safeDias);
+  const carneCruaG = split.isSplitActive ? (bovinaCruaG + frangoCruaG + suinaCruaG) : (dailyCarneCruaPadraoG * safeDias);
   const carneCruaKg = (carneCruaG / 1000).toFixed(2);
 
   const meatBreakdown = {
@@ -1157,69 +1284,44 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     }
   };
 
-  // Arroz, Feijão e substituição/divisão de carboidrato do almoço (zerados quando escopo === 'jantar')
+  // Carboidratos, Feijão e Legumes respeitando o escopo (completo, só almoço, só jantar)
   const arrozDiv = factors.arrozCruDiv || 2.2;
+  const feijaoDiv = factors.feijaoCruDiv || 2.6;
   const macDiv = factors.macarraoCruDiv || 2.5;
   const batRend = factors.batataDoceBrutaRend || 0.90;
 
-  const cSplit = resolveCarbDaysSplit(safeDias, carbSplitOpt);
-  const dailyCarboBaseProntoG = isJantarOnly
-    ? 0
-    : ((daily.prontoDiario.arrozAlmocoProntoG || 0)
-      + (daily.prontoDiario.macarraoAlmocoProntoG || 0)
-      + (daily.prontoDiario.batataDoceAlmocoProntaG || 0));
+  const dailyArrozBaseG = isAlmocoOnly ? daily.prontoDiario.arrozAlmocoProntoG : (isJantarOnly ? daily.prontoDiario.arrozNoiteProntoG : daily.prontoDiario.arrozTotalProntoG);
+  const dailyMacBaseG = isAlmocoOnly ? daily.prontoDiario.macarraoAlmocoProntoG : (isJantarOnly ? daily.prontoDiario.macarraoNoiteProntoG : daily.prontoDiario.macarraoTotalProntoG);
+  const dailyBatBaseG = isAlmocoOnly ? daily.prontoDiario.batataDoceAlmocoProntaG : (isJantarOnly ? daily.prontoDiario.batataDoceNoiteProntaG : daily.prontoDiario.batataDoceTotalProntaG);
+  const dailyFeijaoBaseG = isAlmocoOnly ? daily.prontoDiario.feijaoAlmocoProntoG : (isJantarOnly ? daily.prontoDiario.feijaoNoiteProntoG : daily.prontoDiario.feijaoTotalProntoG);
+  const dailyLegumesBaseG = isAlmocoOnly ? daily.prontoDiario.legumesAlmocoProntoG : (isJantarOnly ? daily.prontoDiario.legumesNoiteProntoG : daily.prontoDiario.legumesTotalProntoG);
 
-  const arrozProntoG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? (dailyCarboBaseProntoG * cSplit.arrozDays)
-      : (daily.prontoDiario.arrozAlmocoProntoG * safeDias));
-  const arrozCruG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? Math.round(arrozProntoG / arrozDiv)
-      : (daily.inNaturaDiario.arrozCruG * safeDias));
+  const cSplit = resolveCarbDaysSplit(safeDias, carbSplitOpt);
+  const dailyCarboBaseProntoG = dailyArrozBaseG + dailyMacBaseG + dailyBatBaseG;
+
+  const arrozProntoG = cSplit.isSplitActive ? (dailyCarboBaseProntoG * cSplit.arrozDays) : (dailyArrozBaseG * safeDias);
+  const arrozCruG = Math.round(arrozProntoG / arrozDiv);
   const arrozCruKg = (arrozCruG / 1000).toFixed(2);
   const arrozPacotes1Kg = arrozCruG > 0 ? Math.ceil(arrozCruG / 1000) : 0;
 
-  const feijaoProntoG = isJantarOnly ? 0 : (daily.prontoDiario.feijaoAlmocoProntoG * safeDias);
-  const feijaoCruG = isJantarOnly ? 0 : (daily.inNaturaDiario.feijaoCruG * safeDias);
+  const feijaoProntoG = dailyFeijaoBaseG * safeDias;
+  const feijaoCruG = Math.round(feijaoProntoG / feijaoDiv);
   const feijaoCruKg = (feijaoCruG / 1000).toFixed(2);
   const feijaoPacotes1Kg = feijaoCruG > 0 ? Math.ceil(feijaoCruG / 1000) : 0;
 
-  const macarraoProntoG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? (dailyCarboBaseProntoG * cSplit.macarraoDays)
-      : ((daily.prontoDiario.macarraoAlmocoProntoG || 0) * safeDias));
-  const macarraoCruG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? Math.round(macarraoProntoG / macDiv)
-      : ((daily.inNaturaDiario.macarraoCruG || 0) * safeDias));
+  const macarraoProntoG = cSplit.isSplitActive ? (dailyCarboBaseProntoG * cSplit.macarraoDays) : (dailyMacBaseG * safeDias);
+  const macarraoCruG = Math.round(macarraoProntoG / macDiv);
 
-  const batataDoceProntaG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? (dailyCarboBaseProntoG * cSplit.batataDoceDays)
-      : ((daily.prontoDiario.batataDoceAlmocoProntaG || 0) * safeDias));
-  const batataDoceCruaG = isJantarOnly
-    ? 0
-    : (cSplit.isSplitActive
-      ? Math.round(batataDoceProntaG / batRend)
-      : ((daily.inNaturaDiario.batataDoceCruaG || 0) * safeDias));
+  const batataDoceProntaG = cSplit.isSplitActive ? (dailyCarboBaseProntoG * cSplit.batataDoceDays) : (dailyBatBaseG * safeDias);
+  const batataDoceCruaG = Math.round(batataDoceProntaG / batRend);
 
-  const legumesProntoG = isJantarOnly ? 0 : ((daily.prontoDiario.legumesAlmocoProntoG || 0) * safeDias);
-  const legumesCruG = isJantarOnly ? 0 : ((daily.inNaturaDiario.legumesCruG || 0) * safeDias);
+  const legumesProntoG = dailyLegumesBaseG * safeDias;
+  const legumesCruG = Math.round(legumesProntoG / 0.85);
 
   const fullPeriodCarboProntoG = dailyCarboBaseProntoG * safeDias;
-  const equivArrozCruG = isJantarOnly
-    ? 0
-    : (daily.inNaturaDiario.arrozCruG > 0
-      ? (daily.inNaturaDiario.arrozCruG * safeDias)
-      : Math.round(fullPeriodCarboProntoG / arrozDiv));
-  const equivMacarraoCruG = isJantarOnly ? 0 : Math.round(fullPeriodCarboProntoG / macDiv);
-  const equivBatataCruaG = isJantarOnly ? 0 : Math.round(fullPeriodCarboProntoG / batRend);
+  const equivArrozCruG = Math.round(fullPeriodCarboProntoG / arrozDiv);
+  const equivMacarraoCruG = Math.round(fullPeriodCarboProntoG / macDiv);
+  const equivBatataCruaG = Math.round(fullPeriodCarboProntoG / batRend);
 
   const carbBreakdown = {
     mode: cSplit.mode,
@@ -1233,40 +1335,26 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       batataDoceCruaG: equivBatataCruaG,
       batataDoceCruaKgStr: (equivBatataCruaG / 1000).toFixed(2)
     },
-    arroz: {
-      days: cSplit.arrozDays,
-      prontoG: arrozProntoG,
-      cruG: arrozCruG,
-      pacotes1Kg: arrozPacotes1Kg
-    },
-    macarrao: {
-      days: cSplit.macarraoDays,
-      prontoG: macarraoProntoG,
-      cruG: macarraoCruG,
-      pacotes500g: macarraoCruG > 0 ? Math.max(1, Math.ceil(macarraoCruG / 500)) : 0
-    },
-    batataDoce: {
-      days: cSplit.batataDoceDays,
-      prontaG: batataDoceProntaG,
-      cruaG: batataDoceCruaG,
-      cruaKg: parseFloat((batataDoceCruaG / 1000).toFixed(2)),
-      cruaKgStr: (batataDoceCruaG / 1000).toFixed(2)
-    }
+    arroz: { days: cSplit.arrozDays, prontoG: arrozProntoG, cruG: arrozCruG, pacotes1Kg: arrozPacotes1Kg },
+    macarrao: { days: cSplit.macarraoDays, prontoG: macarraoProntoG, cruG: macarraoCruG, pacotes500g: macarraoCruG > 0 ? Math.max(1, Math.ceil(macarraoCruG / 500)) : 0 },
+    batataDoce: { days: cSplit.batataDoceDays, prontaG: batataDoceProntaG, cruaG: batataDoceCruaG, cruaKg: parseFloat((batataDoceCruaG / 1000).toFixed(2)), cruaKgStr: (batataDoceCruaG / 1000).toFixed(2) }
   };
 
-  // Outros itens (se escopo completo ou jantar)
-  const breadBreakdown = resolveBreadPlan(safeDias, meals, person, breadOpt, escopo);
+  // Demais itens
+  const breadBreakdown = resolveBreadPlan(safeDias, activeProfiles, 'all', breadOpt, escopo);
   const paes = isAlmocoOnly ? 0 : breadBreakdown.totalPaes;
   const frutas = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.frutasTotal * safeDias;
   const yopro = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.yoproTotal * safeDias;
   const wheyG = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.wheyTotalG * safeDias;
   const leiteEmPoG = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.leiteEmPoTotalG * safeDias;
-  const ovos = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.ovosTotal * safeDias;
+  const ovos = isAlmocoOnly ? 0 : (isJantarOnly ? daily.prontoDiario.ovosNoite * safeDias : daily.prontoDiario.ovosTotal * safeDias);
   const queijoG = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.queijoTotalG * safeDias;
   const requeijaoG = (isAlmocoOnly || isJantarOnly) ? 0 : daily.prontoDiario.requeijaoTotalG * safeDias;
 
-  // Itens sugeridos para a Lista de Mercado (só entram os que têm consumo > 0;
-  // antes um dia sem carne gerava "Carne 0.00 kg" por R$ 38 no mercado).
+  const targetLabel = activeProfiles.length === 1
+    ? `para ${activeProfiles[0].nome}`
+    : `para ${activeProfiles.length} pessoas`;
+
   const allShoppingItems = [];
 
   const buildMeatNotes = (typeKey, labelName, itemInfo) => {
@@ -1278,7 +1366,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       if (j.cruaG > 0) parts.push(`Jantar: ${j.cruaKgStr}kg (${j.days}d)`);
       return `${parts.join(' + ')}. Rende ~${(itemInfo.prontaG / 1000).toFixed(2)} kg pronta.`;
     }
-    const mealScopeText = isAlmocoOnly ? 'almoço' : (isJantarOnly ? 'jantar/noite' : 'almoço + noite');
+    const mealScopeText = isAlmocoOnly ? 'almoço' : (isJantarOnly ? 'jantar/noite' : 'almoço + jantar');
     return `Para ${itemInfo.days} ${itemInfo.days === 1 ? 'dia' : 'dias'} de ${labelName} (${mealScopeText}). Rende ~${(itemInfo.prontaG / 1000).toFixed(2)} kg pronta.`;
   };
 
@@ -1288,7 +1376,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
         allShoppingItems.push({
           groupKey: 'carne',
           title: `Carne Bovina in natura (${meatBreakdown.bovina.cruaKgStr} kg)`,
-          name: `Carne Bovina in natura`,
+          name: 'Carne Bovina in natura',
           category: 'carnes',
           quantity: `${meatBreakdown.bovina.cruaKgStr} kg`,
           notes: buildMeatNotes('bovina', 'carne vermelha', meatBreakdown.bovina),
@@ -1299,7 +1387,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
         allShoppingItems.push({
           groupKey: 'carne',
           title: `Peito de Frango in natura (${meatBreakdown.frango.cruaKgStr} kg)`,
-          name: `Peito de Frango in natura`,
+          name: 'Peito de Frango in natura',
           category: 'carnes',
           quantity: `${meatBreakdown.frango.cruaKgStr} kg`,
           notes: buildMeatNotes('frango', 'frango', meatBreakdown.frango),
@@ -1310,7 +1398,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
         allShoppingItems.push({
           groupKey: 'carne',
           title: `Carne Suína in natura (${meatBreakdown.suina.cruaKgStr} kg)`,
-          name: `Carne Suína in natura`,
+          name: 'Carne Suína in natura',
           category: 'carnes',
           quantity: `${meatBreakdown.suina.cruaKgStr} kg`,
           notes: buildMeatNotes('suina', 'carne suína', meatBreakdown.suina),
@@ -1318,11 +1406,11 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
         });
       }
     } else {
-      const mealScopeDesc = isAlmocoOnly ? 'apenas marmitas de almoço' : (isJantarOnly ? 'apenas pães com carne do jantar' : 'almoço + pão da noite');
+      const mealScopeDesc = isAlmocoOnly ? 'apenas marmitas de almoço' : (isJantarOnly ? 'apenas jantar/noite' : 'almoço + jantar');
       allShoppingItems.push({
         groupKey: 'carne',
         title: `Carne / Frango in natura (${carneCruaKg} kg)`,
-        name: `Carne / Frango in natura`,
+        name: 'Carne / Frango in natura',
         category: 'carnes',
         quantity: `${carneCruaKg} kg`,
         notes: `Para ${safeDias} ${safeDias === 1 ? 'dia' : 'dias'} (${mealScopeDesc}). Rende ~${(carneProntaG / 1000).toFixed(2)} kg pronto.`,
@@ -1336,10 +1424,10 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     allShoppingItems.push({
       groupKey: 'arroz',
       title: `Arroz in natura (${arrozPacotes1Kg} pct de 1kg)`,
-      name: `Arroz in natura`,
+      name: 'Arroz in natura',
       category: 'mercado',
       quantity: `${arrozPacotes1Kg} kg`,
-      notes: `Consumo exato: ${arrozCruG}g cru para ${arrozDiasVal} ${arrozDiasVal === 1 ? 'dia' : 'dias'} de marmita (${arrozProntoG}g pronto).`,
+      notes: `Consumo exato: ${arrozCruG}g cru para ${arrozDiasVal} ${arrozDiasVal === 1 ? 'dia' : 'dias'} (${arrozProntoG}g pronto).`,
       estimatedUnitPrice: 6.50
     });
   }
@@ -1350,7 +1438,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     allShoppingItems.push({
       groupKey: 'arroz',
       title: `Macarrão in natura (${macarraoCruG}g / ~${pct500} pct 500g)`,
-      name: `Macarrão in natura`,
+      name: 'Macarrão in natura',
       category: 'mercado',
       quantity: `${pct500} pct`,
       notes: `Consumo exato: ${macarraoCruG}g cru para ${macDiasVal} ${macDiasVal === 1 ? 'dia' : 'dias'} (${macarraoProntoG}g cozido).`,
@@ -1363,11 +1451,11 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     const batDiasVal = cSplit.isSplitActive ? cSplit.batataDoceDays : safeDias;
     allShoppingItems.push({
       groupKey: 'arroz',
-      title: `Batata-Doce in natura (${batKg} kg)`,
-      name: `Batata-Doce in natura`,
+      title: `Batata-Doce / Tubérculo (${batKg} kg)`,
+      name: 'Batata-Doce in natura',
       category: 'hortifruti',
       quantity: `${batKg} kg`,
-      notes: `Compra com casca: ${batataDoceCruaG}g para render ${batataDoceProntaG}g cozida em ${batDiasVal} ${batDiasVal === 1 ? 'dia' : 'dias'}.`,
+      notes: `Compra bruta: ${batataDoceCruaG}g para render ${batataDoceProntaG}g cozida em ${batDiasVal} ${batDiasVal === 1 ? 'dia' : 'dias'}.`,
       estimatedUnitPrice: 6.00
     });
   }
@@ -1376,18 +1464,17 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     allShoppingItems.push({
       groupKey: 'feijao',
       title: `Feijão in natura (${feijaoPacotes1Kg} pct de 1kg)`,
-      name: `Feijão in natura`,
+      name: 'Feijão in natura',
       category: 'mercado',
       quantity: `${feijaoPacotes1Kg} kg`,
-      notes: `Consumo exato: ${feijaoCruG}g cru para ${safeDias} ${safeDias === 1 ? 'dia' : 'dias'} de marmita (${feijaoProntoG}g pronto).`,
+      notes: `Consumo exato: ${feijaoCruG}g cru para ${safeDias} ${safeDias === 1 ? 'dia' : 'dias'} (${feijaoProntoG}g pronto).`,
       estimatedUnitPrice: 8.90
     });
   }
 
-  const targetLabel = person === 'matheus' ? 'para Matheus' : (person === 'scarlet' ? 'para Scarlet' : 'para o casal');
   const hortiSet = resolveSelectedHortifruti(selectedHortifruti);
   const hortifrutiItems = HORTIFRUTI_WEEKLY_CATALOG.map(entry => {
-    const q = entry.calcQty(safeDias, person);
+    const q = entry.calcQty(safeDias, activeProfiles.length);
     return {
       ...entry,
       selected: hortiSet.has(entry.id),
@@ -1399,21 +1486,18 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
 
   if (!isAlmocoOnly && !isJantarOnly) {
     if (paes > 0) {
-      const breadDetailNotes = breadBreakdown.isCustom
-        ? `Ajustado: Matheus ${breadBreakdown.matheusPaes} un • Scarlet ${breadBreakdown.scarletPaes} un (${safeDias} ${safeDias === 1 ? 'dia' : 'dias'}).`
-        : `${daily.prontoDiario.paesTotal} pães por dia ${targetLabel} (Matheus ${breadBreakdown.matheusPaes} un + Scarlet ${breadBreakdown.scarletPaes} un).`;
+      const perPersonTxt = breadBreakdown.profiles.map(p => `${p.nome}: ${p.paes} un`).join(' • ');
       allShoppingItems.push({
         groupKey: 'paes_frutas',
-        title: `Pães franceses / forma (${paes} un)`,
-        name: `Pão`,
+        title: `Pães (${paes} un)`,
+        name: 'Pão',
         category: 'padaria',
         quantity: `${paes} un`,
-        notes: breadDetailNotes,
+        notes: `${perPersonTxt} (${safeDias} ${safeDias === 1 ? 'dia' : 'dias'}).`,
         estimatedUnitPrice: 0.90
       });
     }
 
-    // Frutas semanais reais selecionadas pelo casal (Banana, Maçã, Uvas 500g, Mamão Papaia, e opcionais Morango Congelado / Melancia)
     const selectedFruits = hortifrutiItems.filter(it => it.section === 'frutas' && it.selected);
     if (selectedFruits.length > 0) {
       selectedFruits.forEach(fr => {
@@ -1431,11 +1515,11 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     } else if (frutas > 0 && !Array.isArray(selectedHortifruti)) {
       allShoppingItems.push({
         groupKey: 'paes_frutas',
-        title: `Frutas da semana (banana, maçã) (${frutas} un)`,
-        name: `Frutas variadas`,
+        title: `Frutas do período (${frutas} un)`,
+        name: 'Frutas variadas',
         category: 'hortifruti',
         quantity: `${frutas} un`,
-        notes: `${daily.prontoDiario.frutasTotal} frutas ao dia ${targetLabel}.`,
+        notes: `${daily.prontoDiario.frutasTotal} frutas/dia ${targetLabel}.`,
         estimatedUnitPrice: 1.20
       });
     }
@@ -1443,11 +1527,11 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     if (yopro > 0) {
       allShoppingItems.push({
         groupKey: 'laticinios',
-        title: `YoPRO Piracanjuba Líquido 15-22g (${yopro} caixinhas)`,
-        name: `YoPRO Piracanjuba Líquido`,
+        title: `Bebida / Iogurte Proteico (${yopro} un)`,
+        name: 'Bebida / Iogurte Proteico',
         category: 'bebidas',
         quantity: `${yopro} un`,
-        notes: `${daily.prontoDiario.yoproTotal} por dia ${targetLabel} à tarde.`,
+        notes: `${daily.prontoDiario.yoproTotal} por dia ${targetLabel}.`,
         estimatedUnitPrice: 9.90
       });
     }
@@ -1456,23 +1540,23 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       allShoppingItems.push({
         groupKey: 'laticinios',
         title: `Whey Protein em Pó (${wheyG}g)`,
-        name: `Whey Protein`,
+        name: 'Whey Protein',
         category: 'mercado',
         quantity: `${Math.ceil(wheyG)}g`,
-        notes: `${daily.prontoDiario.wheyTotalG}g/dia ${targetLabel} à tarde.`,
+        notes: `${daily.prontoDiario.wheyTotalG}g/dia ${targetLabel}.`,
         estimatedUnitPrice: 0.12
       });
     }
 
     if (ovos > 0) {
-      const cartelas = Math.ceil(ovos / 30);
+      const duzias = Math.ceil(ovos / 12);
       allShoppingItems.push({
         groupKey: 'paes_frutas',
-        title: `Ovos (${ovos} un / ~${cartelas} cartela)`,
-        name: `Ovos`,
+        title: `Ovos (${ovos} un / ~${duzias} dz)`,
+        name: 'Ovos',
         category: 'mercado',
         quantity: `${ovos} un`,
-        notes: `Café da manhã ${targetLabel}.`,
+        notes: `Consumo ${targetLabel} em ${safeDias} ${safeDias === 1 ? 'dia' : 'dias'}.`,
         estimatedUnitPrice: 0.80
       });
     }
@@ -1482,7 +1566,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       allShoppingItems.push({
         groupKey: 'laticinios',
         title: `Requeijão cremoso (${potes} pote${potes > 1 ? 's' : ''} de 200g)`,
-        name: `Requeijão`,
+        name: 'Requeijão',
         category: 'frios',
         quantity: `${potes} un`,
         notes: `Consumo: ${requeijaoG}g em ${safeDias} ${safeDias === 1 ? 'dia' : 'dias'}.`,
@@ -1494,7 +1578,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       allShoppingItems.push({
         groupKey: 'laticinios',
         title: `Queijo fatiado (${queijoG}g)`,
-        name: `Queijo fatiado`,
+        name: 'Queijo fatiado',
         category: 'frios',
         quantity: `${queijoG}g`,
         notes: `Café da manhã ${targetLabel}.`,
@@ -1502,7 +1586,6 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
       });
     }
 
-    // Legumes para cozinhar nas marmitas (Cenoura, Beterraba, Chuchu) e Saladas (Alface, Tomate, Tomate Cereja)
     const selectedVeggiesAndSalads = hortifrutiItems.filter(it => (it.section === 'legumes' || it.section === 'saladas') && it.selected);
     selectedVeggiesAndSalads.forEach(vg => {
       allShoppingItems.push({
@@ -1518,18 +1601,29 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
     });
   } else if (isJantarOnly) {
     if (paes > 0) {
+      const perPersonTxt = breadBreakdown.profiles.map(p => `${p.nome}: ${p.paes} un`).join(' • ');
       allShoppingItems.push({
         groupKey: 'paes_frutas',
         title: `Pães para o jantar (${paes} un)`,
-        name: `Pão`,
+        name: 'Pão',
         category: 'padaria',
         quantity: `${paes} un`,
-        notes: `Pães do jantar: Matheus ${breadBreakdown.matheusPaes} un • Scarlet ${breadBreakdown.scarletPaes} un (${safeDias} ${safeDias === 1 ? 'noite' : 'noites'}).`,
+        notes: `${perPersonTxt} (${safeDias} ${safeDias === 1 ? 'noite' : 'noites'}).`,
         estimatedUnitPrice: 0.90
       });
     }
+    if (ovos > 0) {
+      allShoppingItems.push({
+        groupKey: 'paes_frutas',
+        title: `Ovos para o jantar (${ovos} un)`,
+        name: 'Ovos',
+        category: 'mercado',
+        quantity: `${ovos} un`,
+        notes: `Jantar ${targetLabel}.`,
+        estimatedUnitPrice: 0.80
+      });
+    }
   } else {
-    // Mesmo no modo "Só Marmitas de Almoço", inclui os legumes para cozinhar nas marmitas (Cenoura, Beterraba, Chuchu) se o grupo paes_frutas estiver ativo
     const selectedCookingVeggies = hortifrutiItems.filter(it => it.section === 'legumes' && it.selected);
     selectedCookingVeggies.forEach(vg => {
       allShoppingItems.push({
@@ -1555,6 +1649,7 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
   return {
     dias: safeDias,
     escopo,
+    peopleCount: activeProfiles.length,
     meatBreakdown,
     carbBreakdown,
     breadBreakdown,
@@ -1594,19 +1689,19 @@ export function calculateMarmitasPlan(dias = 7, escopo = 'completo', meals = DEF
 }
 
 /**
- * Planejador de Produção e Montagem de Marmitas (Potes da Semana):
- * Calcula quantos potes montar para Matheus e para Scarlet, a pesagem exata por pote
- * na balança, a divisão de potes por tipo de carne (Bovina, Frango, Suína) e o checklist da fornada.
+ * Planejador de Produção e Montagem de Marmitas (Potes do Período) para 1 ou N perfis.
  */
 export function calculateMarmitasProductionPlan({
   dias = 7,
-  meals = DEFAULT_NUTRITION_MEALS,
+  meals = null,
   factors = COOKING_FACTORS,
   meatSplit = null,
   carbSplit = null,
-  person = 'casal'
+  person = 'all',
+  escopo = 'completo'
 } = {}) {
   const safeDias = Math.max(1, Math.min(365, Math.round(Number(dias) || 7)));
+  const activeProfiles = resolveActiveProfiles(meals, person);
   const rawMeatMode = (meatSplit && typeof meatSplit === 'object') ? meatSplit.mode : 'padrao';
   const effectiveLunchMeatSplit = (meatSplit && (meatSplit.splitByMeal || rawMeatMode === 'almoco_frango_janta_bovina' || rawMeatMode === 'almoco_bovina_janta_frango' || rawMeatMode === 'split_meal'))
     ? (rawMeatMode === 'almoco_bovina_janta_frango'
@@ -1615,6 +1710,7 @@ export function calculateMarmitasProductionPlan({
         ? { mode: 'so_frango' }
         : (meatSplit.almoco || { mode: 'so_frango' })))
     : meatSplit;
+
   const split = resolveMeatDaysSplit(safeDias, effectiveLunchMeatSplit);
   const effDays = split.isSplitActive ? Math.max(1, split.totalDays) : safeDias;
   const cSplit = resolveCarbDaysSplit(effDays, carbSplit);
@@ -1627,71 +1723,90 @@ export function calculateMarmitasProductionPlan({
   const macDiv = factors.macarraoCruDiv || 2.5;
   const batRend = factors.batataDoceBrutaRend || 0.90;
 
-  const buildPersonPot = (key, pMeals) => {
-    const alm = (pMeals && pMeals.almoco) || {};
-    const noi = (pMeals && pMeals.noite) || {};
-    const arrozG = Number(alm.arrozProntoG) || 0;
-    const feijaoG = Number(alm.feijaoProntoG) || 0;
-    const carneG = Number(alm.carneProntaG) || 0;
-    const macarraoG = Number(alm.macarraoProntoG) || 0;
-    const batataDoceG = Number(alm.batataDoceProntaG) || 0;
-    const legumesG = Number(alm.legumesProntoG) || 0;
-    const carboBaseG = arrozG + macarraoG + batataDoceG;
-    const totalPoteG = arrozG + feijaoG + carneG + macarraoG + batataDoceG + legumesG;
-    const carneNoiteG = Number(noi.carneProntaG) || 0;
+  const isJantarOnly = escopo === 'jantar';
+
+  const profilePots = activeProfiles.map((p) => {
+    const alm = p.meals.almoco;
+    const noi = p.meals.noite;
+    const hasLunchMarmita = (alm.arrozProntoG + alm.feijaoProntoG + alm.carneProntaG + alm.macarraoProntoG + alm.batataDoceProntaG) > 0;
+    const hasDinnerMarmita = (noi.arrozProntoG + noi.feijaoProntoG + noi.macarraoProntoG + noi.batataDoceProntaG) > 0;
+
+    const useLunch = !isJantarOnly && hasLunchMarmita;
+    const useDinner = (escopo === 'completo' || isJantarOnly) && hasDinnerMarmita;
+
+    const arrozG = (useLunch ? alm.arrozProntoG : 0) + (useDinner ? noi.arrozProntoG : 0);
+    const feijaoG = (useLunch ? alm.feijaoProntoG : 0) + (useDinner ? noi.feijaoProntoG : 0);
+    const carneG = (useLunch ? alm.carneProntaG : 0) + (useDinner ? noi.carneProntaG : 0);
+    const macarraoG = (useLunch ? alm.macarraoProntoG : 0) + (useDinner ? noi.macarraoProntoG : 0);
+    const batataDoceG = (useLunch ? alm.batataDoceProntaG : 0) + (useDinner ? noi.batataDoceProntaG : 0);
+    const legumesG = (useLunch ? alm.legumesProntoG : 0) + (useDinner ? noi.legumesProntoG : 0);
+
+    const potesPerDay = (useLunch ? 1 : 0) + (useDinner ? 1 : 0);
+    const potesCount = effDays * Math.max(1, potesPerDay);
+
+    const almocoTotalPoteG = alm.arrozProntoG + alm.feijaoProntoG + alm.carneProntaG + alm.macarraoProntoG + alm.batataDoceProntaG + alm.legumesProntoG;
+    const jantarTotalPoteG = noi.arrozProntoG + noi.feijaoProntoG + noi.carneProntaG + noi.macarraoProntoG + noi.batataDoceProntaG + noi.legumesProntoG;
+    const refPotesDiv = Math.max(1, potesPerDay);
+    const totalPoteG = Math.round((arrozG + feijaoG + carneG + macarraoG + batataDoceG + legumesG) / refPotesDiv);
+    const carboBaseG = Math.round((arrozG + macarraoG + batataDoceG) / refPotesDiv);
 
     return {
-      key,
-      nome: pMeals?.nome || (key === 'scarlet' ? 'Scarlet' : 'Matheus'),
-      avatar: pMeals?.avatar || (key === 'scarlet' ? '👩‍💼' : '👨‍💻'),
-      potesCount: effDays,
+      id: p.id,
+      nome: p.nome,
+      avatar: p.avatar,
+      potesCount,
+      potesPerDay: Math.max(1, potesPerDay),
+      hasDinnerMarmita,
       porPote: {
+        arrozG: Math.round(arrozG / refPotesDiv),
+        feijaoG: Math.round(feijaoG / refPotesDiv),
+        carneG: Math.round(carneG / refPotesDiv),
+        macarraoG: Math.round(macarraoG / refPotesDiv),
+        batataDoceG: Math.round(batataDoceG / refPotesDiv),
+        carboBaseG,
+        legumesG: Math.round(legumesG / refPotesDiv),
+        totalPoteG,
+        almocoTotalPoteG,
+        jantarTotalPoteG
+      },
+      potesPorCarne: {
+        bovina: split.bovinaDays * Math.max(1, potesPerDay),
+        frango: split.frangoDays * Math.max(1, potesPerDay),
+        suina: split.suinaDays * Math.max(1, potesPerDay)
+      },
+      potesPorCarbo: {
+        arroz: cSplit.arrozDays * Math.max(1, potesPerDay),
+        macarrao: cSplit.macarraoDays * Math.max(1, potesPerDay),
+        batataDoce: cSplit.batataDoceDays * Math.max(1, potesPerDay)
+      },
+      carneNoiteDiariaG: noi.carneProntaG,
+      dailyTotals: {
         arrozG,
         feijaoG,
         carneG,
         macarraoG,
         batataDoceG,
-        carboBaseG,
-        legumesG,
-        totalPoteG
-      },
-      potesPorCarne: {
-        bovina: split.bovinaDays,
-        frango: split.frangoDays,
-        suina: split.suinaDays
-      },
-      potesPorCarbo: {
-        arroz: cSplit.arrozDays,
-        macarrao: cSplit.macarraoDays,
-        batataDoce: cSplit.batataDoceDays
-      },
-      carneNoiteDiariaG: carneNoiteG
+        carboBaseG: arrozG + macarraoG + batataDoceG,
+        legumesG
+      }
     };
-  };
+  });
 
-  const matheusPot = buildPersonPot('matheus', meals.matheus || DEFAULT_NUTRITION_MEALS.matheus);
-  const scarletPot = buildPersonPot('scarlet', meals.scarlet || DEFAULT_NUTRITION_MEALS.scarlet);
-
-  const includeMatheus = person === 'casal' || person === 'matheus';
-  const includeScarlet = person === 'casal' || person === 'scarlet';
-  const activePersons = [
-    ...(includeMatheus ? [matheusPot] : []),
-    ...(includeScarlet ? [scarletPot] : [])
-  ];
-
-  const totalPotes = activePersons.reduce((acc, p) => acc + p.potesCount, 0);
-  const dailyAlmocoCarneG = activePersons.reduce((acc, p) => acc + p.porPote.carneG, 0);
-  const dailyNoiteCarneG = activePersons.reduce((acc, p) => acc + p.carneNoiteDiariaG, 0);
-  const dailyArrozG = activePersons.reduce((acc, p) => acc + p.porPote.arrozG, 0);
-  const dailyFeijaoG = activePersons.reduce((acc, p) => acc + p.porPote.feijaoG, 0);
-  const dailyMacarraoG = activePersons.reduce((acc, p) => acc + p.porPote.macarraoG, 0);
-  const dailyBatataDoceG = activePersons.reduce((acc, p) => acc + p.porPote.batataDoceG, 0);
-  const dailyCarboBaseG = activePersons.reduce((acc, p) => acc + p.porPote.carboBaseG, 0);
-  const dailyLegumesG = activePersons.reduce((acc, p) => acc + p.porPote.legumesG, 0);
+  const totalPotes = profilePots.reduce((acc, p) => acc + p.potesCount, 0);
+  const dailyCarneMarmitaG = profilePots.reduce((acc, p) => acc + p.dailyTotals.carneG, 0);
+  const dailyNoiteCarneG = profilePots.reduce((acc, p) => acc + p.carneNoiteDiariaG, 0);
+  const dailyArrozG = profilePots.reduce((acc, p) => acc + p.dailyTotals.arrozG, 0);
+  const dailyFeijaoG = profilePots.reduce((acc, p) => acc + p.dailyTotals.feijaoG, 0);
+  const dailyMacarraoG = profilePots.reduce((acc, p) => acc + p.dailyTotals.macarraoG, 0);
+  const dailyBatataDoceG = profilePots.reduce((acc, p) => acc + p.dailyTotals.batataDoceG, 0);
+  const dailyCarboBaseG = profilePots.reduce((acc, p) => acc + p.dailyTotals.carboBaseG, 0);
+  const dailyLegumesG = profilePots.reduce((acc, p) => acc + p.dailyTotals.legumesG, 0);
 
   const fornadaArrozProntoG = cSplit.isSplitActive ? (dailyCarboBaseG * cSplit.arrozDays) : (dailyArrozG * effDays);
   const fornadaMacarraoProntoG = cSplit.isSplitActive ? (dailyCarboBaseG * cSplit.macarraoDays) : (dailyMacarraoG * effDays);
   const fornadaBatataDoceProntaG = cSplit.isSplitActive ? (dailyCarboBaseG * cSplit.batataDoceDays) : (dailyBatataDoceG * effDays);
+
+  const potesPerDayTotal = profilePots.reduce((acc, p) => acc + p.potesPerDay, 0);
 
   const fornada = {
     arrozProntoG: fornadaArrozProntoG,
@@ -1703,25 +1818,25 @@ export function calculateMarmitasProductionPlan({
     batataDoceProntaG: fornadaBatataDoceProntaG,
     batataDoceCruaG: Math.round(fornadaBatataDoceProntaG / batRend),
     legumesProntoG: dailyLegumesG * effDays,
-    carneAlmocoProntaG: dailyAlmocoCarneG * effDays,
+    carneAlmocoProntaG: dailyCarneMarmitaG * effDays,
     carneNoiteProntaG: dailyNoiteCarneG * effDays,
     bovina: {
       days: split.bovinaDays,
-      potesTotal: split.bovinaDays * activePersons.length,
-      almocoProntaG: dailyAlmocoCarneG * split.bovinaDays,
-      almocoCruaG: Math.round(dailyAlmocoCarneG * split.bovinaDays * bovMult)
+      potesTotal: split.bovinaDays * potesPerDayTotal,
+      almocoProntaG: dailyCarneMarmitaG * split.bovinaDays,
+      almocoCruaG: Math.round(dailyCarneMarmitaG * split.bovinaDays * bovMult)
     },
     frango: {
       days: split.frangoDays,
-      potesTotal: split.frangoDays * activePersons.length,
-      almocoProntaG: dailyAlmocoCarneG * split.frangoDays,
-      almocoCruaG: Math.round(dailyAlmocoCarneG * split.frangoDays * frangoMult)
+      potesTotal: split.frangoDays * potesPerDayTotal,
+      almocoProntaG: dailyCarneMarmitaG * split.frangoDays,
+      almocoCruaG: Math.round(dailyCarneMarmitaG * split.frangoDays * frangoMult)
     },
     suina: {
       days: split.suinaDays,
-      potesTotal: split.suinaDays * activePersons.length,
-      almocoProntaG: dailyAlmocoCarneG * split.suinaDays,
-      almocoCruaG: Math.round(dailyAlmocoCarneG * split.suinaDays * suinaMult)
+      potesTotal: split.suinaDays * potesPerDayTotal,
+      almocoProntaG: dailyCarneMarmitaG * split.suinaDays,
+      almocoCruaG: Math.round(dailyCarneMarmitaG * split.suinaDays * suinaMult)
     }
   };
   fornada.carneAlmocoCruaTotalG = fornada.bovina.almocoCruaG + fornada.frango.almocoCruaG + fornada.suina.almocoCruaG;
@@ -1732,23 +1847,25 @@ export function calculateMarmitasProductionPlan({
     fornada.batataDoceProntaG > 0 ? `${fornada.batataDoceCruaG}g batata-doce → ~${fornada.batataDoceProntaG}g cozida` : ''
   ].filter(Boolean);
 
+  const fmtPerPot = (field) => profilePots.map(p => `${p.porPote[field]}g/pote ${p.nome}`).join(' • ');
+
   const checklistSteps = [
     {
       id: 'prep_carnes_descongelar',
       icon: '🥩',
-      title: `Separar e temperar carnes das marmitas (${(fornada.carneAlmocoCruaTotalG / 1000).toFixed(2)} kg crua p/ almoço)`,
+      title: `Separar e temperar carnes das marmitas (${(fornada.carneAlmocoCruaTotalG / 1000).toFixed(2)} kg crua)`,
       detail: [
         fornada.bovina.days > 0 ? `🥩 Bovina: ${fornada.bovina.almocoCruaG}g crua → ${fornada.bovina.almocoProntaG}g pronta (${fornada.bovina.potesTotal} potes)` : '',
         fornada.frango.days > 0 ? `🍗 Frango: ${fornada.frango.almocoCruaG}g cru → ${fornada.frango.almocoProntaG}g pronto (${fornada.frango.potesTotal} potes)` : '',
         fornada.suina.days > 0 ? `🐷 Suína: ${fornada.suina.almocoCruaG}g crua → ${fornada.suina.almocoProntaG}g pronta (${fornada.suina.potesTotal} potes)` : ''
-      ].filter(Boolean).join(' • ') || 'Sem carne no almoço'
+      ].filter(Boolean).join(' • ') || 'Sem carne nas marmitas'
     },
     {
       id: 'prep_arroz_carbo',
       icon: '🍚',
       title: `Cozinhar base de carboidrato (${carboTitleParts.join(' + ') || '0g'})`,
       detail: [
-        fornada.arrozProntoG > 0 ? `🍚 Arroz (${cSplit.arrozDays}d): ${matheusPot.porPote.carboBaseG}g/pote Matheus • ${scarletPot.porPote.carboBaseG}g/pote Scarlet` : '',
+        fornada.arrozProntoG > 0 ? `🍚 Arroz (${cSplit.arrozDays}d): ${fmtPerPot('carboBaseG')}` : '',
         fornada.macarraoProntoG > 0 ? `🍝 Macarrão (${cSplit.macarraoDays}d): ${fornada.macarraoCruG}g cru → ${fornada.macarraoProntoG}g cozido` : '',
         fornada.batataDoceProntaG > 0 ? `🍠 Batata-doce (${cSplit.batataDoceDays}d): ${fornada.batataDoceCruaG}g bruta → ${fornada.batataDoceProntaG}g cozida` : ''
       ].filter(Boolean).join(' • ') || 'Carboidrato zerado'
@@ -1757,29 +1874,27 @@ export function calculateMarmitasProductionPlan({
       id: 'prep_feijao',
       icon: '🫘',
       title: `Cozinhar feijão na pressão (${fornada.feijaoCruG}g cru → ~${fornada.feijaoProntoG}g cozido)`,
-      detail: `Porcionar ${matheusPot.porPote.feijaoG}g/pote Matheus e ${scarletPot.porPote.feijaoG}g/pote Scarlet`
+      detail: `Porcionar ${fmtPerPot('feijaoG')}`
     },
     {
       id: 'prep_grelhar_carnes',
       icon: '🍳',
-      title: `Grelhar / assar as carnes (~${(fornada.carneAlmocoProntaG / 1000).toFixed(2)} kg prontas p/ almoço)`,
-      detail: `Porcionar ${matheusPot.porPote.carneG}g/pote Matheus e ${scarletPot.porPote.carneG}g/pote Scarlet`
+      title: `Grelhar / assar as carnes (~${(fornada.carneAlmocoProntaG / 1000).toFixed(2)} kg prontas)`,
+      detail: `Porcionar ${fmtPerPot('carneG')}`
     },
     {
       id: 'prep_legumes',
       icon: '🥕',
-      title: `Cozinhar legumes das marmitas (Cenoura, Beterraba e Chuchu) + higienizar saladas (Alface, Tomate e Tomate Cereja)`,
+      title: `Cozinhar legumes das marmitas e higienizar saladas`,
       detail: fornada.legumesProntoG > 0
-        ? `Total da fornada: ${fornada.legumesProntoG}g prontos (${matheusPot.porPote.legumesG}g Matheus • ${scarletPot.porPote.legumesG}g Scarlet)`
-        : 'Cozinhar cenoura, beterraba e chuchu para os potes e lavar alface/tomate/tomate cereja'
+        ? `Total da fornada: ${fornada.legumesProntoG}g prontos (${fmtPerPot('legumesG')})`
+        : 'Preparar legumes cozidos e higienizar folhas/tomates da semana'
     },
     {
       id: 'prep_pesar_potes',
       icon: '⚖️',
-      title: `Pesar na balança, etiquetar e fechar os ${totalPotes} potes (${effDays} dias)`,
-      detail: includeMatheus && includeScarlet
-        ? `${matheusPot.potesCount} potes Matheus (${matheusPot.porPote.totalPoteG}g/pote) + ${scarletPot.potesCount} potes Scarlet (${scarletPot.porPote.totalPoteG}g/pote)`
-        : `${totalPotes} potes montados e prontos para geladeira/freezer`
+      title: `Pesar na balança, etiquetar e fechar os ${totalPotes} potes (${effDays} ${effDays === 1 ? 'dia' : 'dias'})`,
+      detail: profilePots.map(p => `${p.potesCount} potes ${p.nome} (${p.porPote.totalPoteG}g/pote)`).join(' + ')
     }
   ];
 
@@ -1787,8 +1902,7 @@ export function calculateMarmitasProductionPlan({
     dias: effDays,
     person,
     totalPotes,
-    matheus: matheusPot,
-    scarlet: scarletPot,
+    profiles: profilePots,
     fornada,
     checklistSteps
   };
@@ -1805,16 +1919,15 @@ export const SPECIFIC_QUANTITY_ITEMS = [
 ];
 
 /**
- * Converte uma quantidade específica avulsa entre alimento pronto (cozido) e in natura (cru/seco),
- * calculando também quantas marmitas do almoço essa quantidade rende segundo o cardápio atual.
+ * Converte uma quantidade específica avulsa entre alimento pronto (cozido) e in natura (cru/seco).
  */
 export function calculateCustomQuantityConversion({
   item = 'carne_vermelha',
   mode = 'pronto_para_cru',
   grams = 500,
-  meals = DEFAULT_NUTRITION_MEALS,
+  meals = null,
   factors = COOKING_FACTORS,
-  person = 'casal'
+  person = 'all'
 } = {}) {
   const safeGrams = Math.max(1, Math.round(Number(grams) || 0));
   const daily = getDailyNutritionSummary(meals, factors, person);
@@ -1828,6 +1941,8 @@ export function calculateCustomQuantityConversion({
   const macDiv = factors.macarraoCruDiv || 2.5;
   const batRend = factors.batataDoceBrutaRend || 0.90;
 
+  const dailyLunchCarbFallback = daily.prontoDiario.arrozAlmocoProntoG || daily.prontoDiario.macarraoAlmocoProntoG || daily.prontoDiario.batataDoceAlmocoProntaG || 100;
+
   const metaMap = {
     carne_vermelha: {
       label: 'Carne Vermelha',
@@ -1836,7 +1951,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 42.00,
       qtyStyle: 'weight',
       factorLabel: 'rend. ~60% (x1.67 cru/pronto)',
-      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG ?? 260,
+      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG || 130,
       toCru: (p) => Math.round(p * bovMult),
       toPronto: (c) => Math.round(c / bovMult)
     },
@@ -1847,7 +1962,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 24.00,
       qtyStyle: 'weight',
       factorLabel: 'rend. ~68% (x1.47 cru/pronto)',
-      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG ?? 260,
+      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG || 130,
       toCru: (p) => Math.round(p * suinaMult),
       toPronto: (c) => Math.round(c / suinaMult)
     },
@@ -1858,7 +1973,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 22.00,
       qtyStyle: 'weight',
       factorLabel: 'rend. ~72% (x1.39 cru/pronto)',
-      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG ?? 260,
+      dailyLunchG: daily.prontoDiario.carneAlmocoProntaG || 130,
       toCru: (p) => Math.round(p * frangoMult),
       toPronto: (c) => Math.round(c / frangoMult)
     },
@@ -1869,7 +1984,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 6.50,
       qtyStyle: 'pack1kg',
       factorLabel: 'rende 2.2x cozido',
-      dailyLunchG: daily.prontoDiario.arrozAlmocoProntoG ?? 190,
+      dailyLunchG: dailyLunchCarbFallback,
       toCru: (p) => Math.round(p / arrozDiv),
       toPronto: (c) => Math.round(c * arrozDiv)
     },
@@ -1880,7 +1995,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 8.90,
       qtyStyle: 'pack1kg',
       factorLabel: 'rende 2.6x cozido',
-      dailyLunchG: daily.prontoDiario.feijaoAlmocoProntoG ?? 170,
+      dailyLunchG: daily.prontoDiario.feijaoAlmocoProntoG || 80,
       toCru: (p) => Math.round(p / feijaoDiv),
       toPronto: (c) => Math.round(c * feijaoDiv)
     },
@@ -1891,7 +2006,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 5.50,
       qtyStyle: 'pack500g',
       factorLabel: 'rende ~2.5x cozido',
-      dailyLunchG: daily.prontoDiario.arrozAlmocoProntoG ?? 190,
+      dailyLunchG: dailyLunchCarbFallback,
       toCru: (p) => Math.round(p / macDiv),
       toPronto: (c) => Math.round(c * macDiv)
     },
@@ -1902,7 +2017,7 @@ export function calculateCustomQuantityConversion({
       unitPrice: 6.00,
       qtyStyle: 'weight',
       factorLabel: 'c/ casca rende ~0.90x cozida',
-      dailyLunchG: daily.prontoDiario.arrozAlmocoProntoG ?? 190,
+      dailyLunchG: dailyLunchCarbFallback,
       toCru: (p) => Math.round(p / batRend),
       toPronto: (c) => Math.round(c * batRend)
     }
@@ -1947,7 +2062,7 @@ export function calculateCustomQuantityConversion({
       name: `${info.label} in natura`,
       category: info.category,
       quantity: shoppingQty,
-      notes: `Cálculo específico (${info.factorLabel}): ${cruG}g in natura rendem ~${prontoG}g pronto (~${almocosEquivalentes} almoços).`,
+      notes: `Cálculo específico (${info.factorLabel}): ${cruG}g in natura rendem ~${prontoG}g pronto (~${almocosEquivalentes} porções).`,
       estimatedUnitPrice: info.unitPrice
     }
   };

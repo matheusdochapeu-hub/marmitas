@@ -1,9 +1,9 @@
 {
   "name": "marmitas-nutri",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Marmitas & Nutri — Planejador dedicado de marmitas, compras in natura, substituição de carnes (Almoço vs Jantar) e carboidratos (Arroz, Macarrão e Batata-Doce), hortifrúti semanal, pesagem de potes na balança e cardápio da nutricionista para Matheus e Scarlet.",
+  "description": "Marmitas & Nutri — Aplicativo PWA independente para planejamento de marmitas, reconhecimento de plano alimentar da nutricionista (PDF, foto ou manual), cálculo in natura, pesagem de potes na balança e lista de mercado personalizável.",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
@@ -12,9 +12,8 @@
     "nutricao",
     "meal-prep",
     "calculadora-in-natura",
-    "pwa",
-    "matheus-scarlet"
+    "lista-de-mercado",
+    "pwa"
   ],
-  "author": "Matheus",
   "license": "MIT"
 }

@@ -1,7 +1,7 @@
 {
-  "name": "Marmitas & Nutri — Matheus & Scarlet",
-  "short_name": "Marmitas",
-  "description": "Calculadora In Natura, Substituição de Carnes e Carboidratos, Hortifrúti Semanal, Produção de Potes na Balança e Cardápio da Nutri.",
+  "name": "Marmitas & Nutri — Planejador Alimentar e Compras",
+  "short_name": "Marmitas & Nutri",
+  "description": "Importe seu plano alimentar da nutricionista (PDF, foto ou manual), calcule compras in natura, monte seus potes na balança e gerencie sua lista de mercado.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f4f6f1",

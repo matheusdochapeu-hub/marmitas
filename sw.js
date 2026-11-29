@@ -2,7 +2,7 @@
 //  MARMITAS & NUTRI - SERVICE WORKER (PWA Offline Cache)
 // ============================================================
 
-const CACHE_NAME = 'marmitas-nutri-v1.1.0';
+const CACHE_NAME = 'marmitas-nutri-v2.0.0';
 
 const ASSETS_TO_CACHE = [
   './',

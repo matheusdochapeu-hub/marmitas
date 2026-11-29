@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Marmitas & Nutri — Matheus & Scarlet</title>
+  <title>Marmitas & Nutri — Planejador Alimentar e Compras</title>
 
   <meta name="theme-color" content="#166534" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Marmitas" />
-  <meta name="description" content="Planejador dedicado de marmitas, upload de plano alimentar da nutricionista em PDF ou imagem, compras in natura, divisão de carnes Almoço vs Jantar, substituição de carboidratos, hortifrúti semanal e pesagem de potes na balança." />
+  <meta name="apple-mobile-web-app-title" content="Marmitas & Nutri" />
+  <meta name="description" content="Planejador independente de marmitas e compras: importe seu plano alimentar da nutricionista (PDF, foto ou manual), calcule compras in natura, monte seus potes na balança e gerencie sua lista de mercado." />
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.1.0" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=1.1.0" />
-  <link rel="shortcut icon" href="./favicon.ico?v=1.1.0" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2.0.0" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2.0.0" />
+  <link rel="shortcut icon" href="./favicon.ico?v=2.0.0" />
 
   <script src="./js/vendor/pdf.min.js"></script>
   <script>
@@ -33,26 +33,20 @@
   </script>
   <script src="./js/vendor/tesseract.min.js"></script>
 
-  <link rel="stylesheet" href="./css/variables.css?v=1.1.0" />
-  <link rel="stylesheet" href="./css/base.css?v=1.1.0" />
-  <link rel="stylesheet" href="./css/components.css?v=1.1.0" />
-  <link rel="stylesheet" href="./css/animations.css?v=1.1.0" />
-  <link rel="stylesheet" href="./nexo-theme.css?v=1.1.0" />
+  <link rel="stylesheet" href="./css/variables.css?v=2.0.0" />
+  <link rel="stylesheet" href="./css/base.css?v=2.0.0" />
+  <link rel="stylesheet" href="./css/components.css?v=2.0.0" />
+  <link rel="stylesheet" href="./css/animations.css?v=2.0.0" />
+  <link rel="stylesheet" href="./nexo-theme.css?v=2.0.0" />
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Inputs ocultos para Upload de Plano Alimentar da Nutricionista (PDF, Imagem ou Foto) -->
-  <input type="file" id="input-nutrition-any-matheus" accept=".pdf,application/pdf,image/*,.txt,text/plain" style="display: none;" />
-  <input type="file" id="input-nutrition-pdf-matheus" accept=".pdf,application/pdf,.txt,text/plain" style="display: none;" />
-  <input type="file" id="input-nutrition-photo-camera-matheus" accept="image/*" capture="environment" style="display: none;" />
-  <input type="file" id="input-nutrition-photo-gallery-matheus" accept="image/*" style="display: none;" />
-
-  <input type="file" id="input-nutrition-any-scarlet" accept=".pdf,application/pdf,image/*,.txt,text/plain" style="display: none;" />
-  <input type="file" id="input-nutrition-pdf-scarlet" accept=".pdf,application/pdf,.txt,text/plain" style="display: none;" />
-  <input type="file" id="input-nutrition-photo-camera-scarlet" accept="image/*" capture="environment" style="display: none;" />
-  <input type="file" id="input-nutrition-photo-gallery-scarlet" accept="image/*" style="display: none;" />
-
+  <!-- Inputs ocultos genéricos para Upload de Plano Alimentar (PDF, Imagem, Câmera ou Backup) -->
+  <input type="file" id="input-nutrition-any-active" accept=".pdf,application/pdf,image/*,.txt,text/plain" style="display: none;" />
+  <input type="file" id="input-nutrition-pdf-active" accept=".pdf,application/pdf,.txt,text/plain" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-camera-active" accept="image/*" capture="environment" style="display: none;" />
+  <input type="file" id="input-nutrition-photo-gallery-active" accept="image/*" style="display: none;" />
   <input type="file" id="input-import-backup-json" accept=".json,application/json" style="display: none;" />
 
   <!-- Cabeçalho Principal -->
@@ -63,28 +57,28 @@
         <div>
           <div style="display: flex; align-items: center; gap: 0.45rem;">
             <h1 style="font-size: 1.12rem; font-weight: 800; color: var(--brand-forest); margin: 0;">Marmitas & Nutri</h1>
-            <span style="font-size: 0.66rem; font-weight: 800; background: rgba(22, 163, 74, 0.14); color: var(--brand-forest); padding: 0.12rem 0.45rem; border-radius: var(--radius-full);">v1.1.0</span>
+            <span style="font-size: 0.66rem; font-weight: 800; background: rgba(22, 163, 74, 0.14); color: var(--brand-forest); padding: 0.12rem 0.45rem; border-radius: var(--radius-full);">v2.0</span>
           </div>
-          <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Matheus & Scarlet • Plano da Nutri (PDF/Imagem), Calculadora In Natura & Potes</p>
+          <p id="header-user-subtitle" style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Plano da Nutri (PDF, Foto ou Manual) • Marmitas & Lista de Mercado</p>
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-xs btn-primary" id="btn-header-open-plan" style="font-weight: 800;">
-          📄🖼️ Plano da Nutri
+      <div id="header-actions-bar" style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-header-profile" style="font-weight: 800; display: none;">
+          👤 Perfil
         </button>
-        <button type="button" class="btn btn-xs btn-secondary" id="btn-header-open-cart" style="font-weight: 800; color: var(--brand-forest); border-color: rgba(22, 163, 74, 0.35);">
+        <button type="button" class="btn btn-xs btn-primary" id="btn-header-open-plan" style="font-weight: 800; display: none;">
+          📄🖼️ Meu Plano
+        </button>
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-header-open-cart" style="font-weight: 800; color: var(--brand-forest); border-color: rgba(22, 163, 74, 0.35); display: none;">
           🛒 Lista (<span id="header-cart-count">0</span>)
         </button>
-        <button type="button" class="btn btn-xs btn-secondary" id="btn-export-backup" title="Baixar backup JSON">
+        <button type="button" class="btn btn-xs btn-secondary" id="btn-export-backup" title="Baixar backup JSON" style="display: none;">
           💾 Backup
         </button>
         <button type="button" class="btn btn-xs btn-secondary" id="btn-import-backup" title="Importar backup JSON">
           📂 Restaurar
         </button>
-        <a href="https://matheusdochapeu-hub.github.io/maracaju88/" class="btn btn-xs btn-secondary" style="text-decoration: none; font-weight: 700;" title="Abrir Casa Maracaju 88">
-          🏡 Maracaju 88
-        </a>
       </div>
     </div>
   </header>
@@ -97,16 +91,16 @@
     </section>
   </main>
 
-  <!-- MODAL: SUBIR / REVISAR PLANO ALIMENTAR DA NUTRICIONISTA (PDF, IMAGEM OU TEXTO) -->
+  <!-- MODAL: SUBIR / REVISAR PLANO ALIMENTAR DA NUTRICIONISTA (PDF, IMAGEM OU MANUAL) -->
   <div id="modal-nutrition-diary" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nutrition-diary-modal-title">
-    <div class="modal-content nutrition-diary-modal-content" style="max-width: 640px;">
+    <div class="modal-content nutrition-diary-modal-content" style="max-width: 660px;">
       <div class="modal-header">
         <h3 class="modal-title" id="nutrition-diary-modal-title">📋 Plano Alimentar da Nutricionista</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="Fechar">✕</button>
       </div>
 
       <form id="form-nutrition-diary">
-        <input type="hidden" id="nutrition-diary-person" value="matheus" />
+        <input type="hidden" id="nutrition-diary-person" value="" />
         <input type="hidden" id="nutrition-diary-source-name" value="" />
         <input type="hidden" id="nutrition-diary-source-type" value="" />
         <input type="file" id="input-nutrition-any-modal" accept=".pdf,application/pdf,image/*,.txt,text/plain" style="display: none;" />
@@ -114,21 +108,14 @@
         <input type="file" id="input-nutrition-photo-camera-modal" accept="image/*" capture="environment" style="display: none;" />
         <input type="file" id="input-nutrition-photo-gallery-modal" accept="image/*" style="display: none;" />
 
-        <!-- Seletor Rápido de Paciente dentro do Modal -->
-        <div style="display: flex; gap: 0.4rem; margin-bottom: 0.75rem;">
-          <button type="button" class="btn btn-xs btn-primary" id="btn-modal-switch-matheus" data-modal-switch-person="matheus" style="flex: 1; justify-content: center; font-weight: 800;">
-            👨‍💻 Plano do Matheus
-          </button>
-          <button type="button" class="btn btn-xs btn-secondary" id="btn-modal-switch-scarlet" data-modal-switch-person="scarlet" style="flex: 1; justify-content: center; font-weight: 800;">
-            👩‍💼 Plano da Scarlet
-          </button>
-        </div>
+        <!-- Seletor Dinâmico de Pessoa dentro do Modal (exibido quando há 2+ perfis) -->
+        <div id="modal-person-tabs" style="display: none; gap: 0.4rem; margin-bottom: 0.75rem; flex-wrap: wrap;"></div>
 
         <!-- Zona de Upload PDF / Imagem dentro do Modal -->
         <div id="modal-nutrition-dropzone" style="background: rgba(22, 163, 74, 0.06); border: 1.5px dashed rgba(22, 163, 74, 0.38); border-radius: var(--radius-md); padding: 0.8rem; margin-bottom: 0.85rem; transition: all 0.15s ease;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.55rem;">
             <div>
-              <div style="font-size: 0.84rem; font-weight: 800; color: var(--brand-forest);">📤 Subir Plano em PDF ou Imagem</div>
+              <div style="font-size: 0.84rem; font-weight: 800; color: var(--brand-forest);">📤 Subir Plano em PDF ou Foto</div>
               <div style="font-size: 0.71rem; color: var(--text-muted);">Arraste o arquivo aqui ou escolha PDF, print/imagem da galeria ou câmera</div>
             </div>
             <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
@@ -139,7 +126,7 @@
                 📄 PDF
               </button>
               <button type="button" class="btn btn-secondary btn-xs" data-pick-file="input-nutrition-photo-gallery-modal" style="font-weight: 700;">
-                🖼️ Imagem
+                🖼️ Foto/Galeria
               </button>
               <button type="button" class="btn btn-secondary btn-xs" data-pick-file="input-nutrition-photo-camera-modal" style="font-weight: 700;">
                 📸 Câmera
@@ -166,32 +153,32 @@
             <div id="nutrition-diary-preview-thumbs" style="display: flex; gap: 0.35rem; overflow-x: auto; margin-top: 0.4rem;"></div>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem;">
-            <label for="nutrition-diary-raw-text" style="font-size: 0.74rem; font-weight: 700; color: var(--text-secondary);">Texto extraído do PDF / Imagem (ou cole abaixo):</label>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; flex-wrap: wrap;">
+            <label for="nutrition-diary-raw-text" style="font-size: 0.74rem; font-weight: 700; color: var(--text-secondary);">Texto extraído do PDF / Foto (ou cole abaixo):</label>
             <button type="button" class="btn btn-secondary btn-xs" id="btn-parse-nutrition-text" style="font-weight: 700; padding: 0.18rem 0.55rem;">
-              🔍 Reinterpretar Texto
+              🔍 Reconhecer Texto
             </button>
           </div>
-          <textarea id="nutrition-diary-raw-text" class="form-control" rows="4" placeholder="Suba o PDF, envie uma imagem/foto ou cole aqui o texto do plano alimentar da nutricionista (Manhã, Almoço, Tarde, Noite)..."></textarea>
+          <textarea id="nutrition-diary-raw-text" class="form-control" rows="4" placeholder="Suba um PDF, envie uma foto/print ou cole aqui o texto do plano alimentar (Café da manhã, Almoço, Lanche da tarde, Jantar)..."></textarea>
           <div id="nutrition-diary-parse-feedback" role="status" aria-live="polite" style="font-size: 0.75rem; color: #15803d; font-weight: 700; margin-top: 0.35rem;"></div>
         </div>
 
         <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;">
-          🍽️ Refeições & Gramas Extraídas (alimentam a calculadora in natura e os potes)
+          🍽️ Refeições & Gramas (alimentam as marmitas e a lista de compras)
         </div>
 
         <!-- Manhã -->
         <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.65rem; margin-bottom: 0.65rem;">
           <div style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.35rem;">🌅 Café da Manhã</div>
-          <input type="text" id="nutri-manha-desc" class="form-control" placeholder="Descrição do café da manhã..." style="margin-bottom: 0.4rem;" />
+          <input type="text" id="nutri-manha-desc" class="form-control" placeholder="Descrição do café da manhã (ex: 1 fruta + 1 pão com 2 ovos)..." style="margin-bottom: 0.4rem;" />
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 0.4rem;">
             <div>
               <label class="form-label" for="nutri-manha-paes" style="font-size: 0.7rem;">🥖 Pães (un)</label>
-              <input type="number" id="nutri-manha-paes" class="form-control" min="0" step="1" value="1" />
+              <input type="number" id="nutri-manha-paes" class="form-control" min="0" step="1" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-manha-frutas" style="font-size: 0.7rem;">🍎 Frutas (un)</label>
-              <input type="number" id="nutri-manha-frutas" class="form-control" min="0" step="1" value="1" />
+              <input type="number" id="nutri-manha-frutas" class="form-control" min="0" step="1" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-manha-ovos" style="font-size: 0.7rem;">🥚 Ovos (un)</label>
@@ -203,7 +190,7 @@
             </div>
             <div>
               <label class="form-label" for="nutri-manha-requeijao" style="font-size: 0.7rem;">🥄 Requeijão (g)</label>
-              <input type="number" id="nutri-manha-requeijao" class="form-control" min="0" step="5" value="20" />
+              <input type="number" id="nutri-manha-requeijao" class="form-control" min="0" step="5" value="0" />
             </div>
           </div>
         </div>
@@ -211,19 +198,19 @@
         <!-- Almoço -->
         <div style="border: 1px solid rgba(22, 163, 74, 0.3); background: rgba(22, 163, 74, 0.03); border-radius: var(--radius-sm); padding: 0.65rem; margin-bottom: 0.65rem;">
           <div style="font-size: 0.78rem; font-weight: 700; color: var(--brand-forest); margin-bottom: 0.35rem;">🍽️ Almoço (Marmita — Peso Pronto por Pote)</div>
-          <input type="text" id="nutri-almoco-desc" class="form-control" placeholder="Descrição do almoço..." style="margin-bottom: 0.4rem;" />
+          <input type="text" id="nutri-almoco-desc" class="form-control" placeholder="Descrição do almoço (ex: 100g arroz + 80g feijão + 130g frango)..." style="margin-bottom: 0.4rem;" />
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.4rem;">
             <div>
               <label class="form-label" for="nutri-almoco-arroz" style="font-size: 0.7rem;">🍚 Arroz pronto (g)</label>
-              <input type="number" id="nutri-almoco-arroz" class="form-control" min="0" step="5" value="100" />
+              <input type="number" id="nutri-almoco-arroz" class="form-control" min="0" step="5" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-almoco-feijao" style="font-size: 0.7rem;">🫘 Feijão pronto (g)</label>
-              <input type="number" id="nutri-almoco-feijao" class="form-control" min="0" step="5" value="90" />
+              <input type="number" id="nutri-almoco-feijao" class="form-control" min="0" step="5" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-almoco-carne" style="font-size: 0.7rem;">🥩 Carne pronta (g)</label>
-              <input type="number" id="nutri-almoco-carne" class="form-control" min="0" step="5" value="130" />
+              <input type="number" id="nutri-almoco-carne" class="form-control" min="0" step="5" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-almoco-macarrao" style="font-size: 0.7rem;">🍝 Macarrão (g)</label>
@@ -247,10 +234,10 @@
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.4rem;">
             <div>
               <label class="form-label" for="nutri-tarde-frutas" style="font-size: 0.7rem;">🍎 Frutas (un)</label>
-              <input type="number" id="nutri-tarde-frutas" class="form-control" min="0" step="1" value="1" />
+              <input type="number" id="nutri-tarde-frutas" class="form-control" min="0" step="1" value="0" />
             </div>
             <div>
-              <label class="form-label" for="nutri-tarde-yopro" style="font-size: 0.7rem;">🥤 YoPRO (un)</label>
+              <label class="form-label" for="nutri-tarde-yopro" style="font-size: 0.7rem;">🥤 Iogurte Prot. (un)</label>
               <input type="number" id="nutri-tarde-yopro" class="form-control" min="0" step="1" value="0" />
             </div>
             <div>
@@ -267,15 +254,39 @@
         <!-- Noite -->
         <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.65rem; margin-bottom: 0.85rem;">
           <div style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.35rem;">🌙 Noite / Jantar</div>
-          <input type="text" id="nutri-noite-desc" class="form-control" placeholder="Descrição do jantar..." style="margin-bottom: 0.4rem;" />
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+          <input type="text" id="nutri-noite-desc" class="form-control" placeholder="Descrição do jantar (lanche ou refeição completa)..." style="margin-bottom: 0.4rem;" />
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.4rem;">
             <div>
               <label class="form-label" for="nutri-noite-paes" style="font-size: 0.7rem;">🥖 Pães (un)</label>
-              <input type="number" id="nutri-noite-paes" class="form-control" min="0" step="1" value="1" />
+              <input type="number" id="nutri-noite-paes" class="form-control" min="0" step="1" value="0" />
             </div>
             <div>
               <label class="form-label" for="nutri-noite-carne" style="font-size: 0.7rem;">🥩 Carne pronta (g)</label>
-              <input type="number" id="nutri-noite-carne" class="form-control" min="0" step="5" value="160" />
+              <input type="number" id="nutri-noite-carne" class="form-control" min="0" step="5" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-ovos" style="font-size: 0.7rem;">🥚 Ovos (un)</label>
+              <input type="number" id="nutri-noite-ovos" class="form-control" min="0" step="1" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-arroz" style="font-size: 0.7rem;">🍚 Arroz (g)</label>
+              <input type="number" id="nutri-noite-arroz" class="form-control" min="0" step="5" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-feijao" style="font-size: 0.7rem;">🫘 Feijão (g)</label>
+              <input type="number" id="nutri-noite-feijao" class="form-control" min="0" step="5" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-macarrao" style="font-size: 0.7rem;">🍝 Macarrão (g)</label>
+              <input type="number" id="nutri-noite-macarrao" class="form-control" min="0" step="5" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-batata" style="font-size: 0.7rem;">🍠 Batata-Doce (g)</label>
+              <input type="number" id="nutri-noite-batata" class="form-control" min="0" step="5" value="0" />
+            </div>
+            <div>
+              <label class="form-label" for="nutri-noite-legumes" style="font-size: 0.7rem;">🥕 Legumes (g)</label>
+              <input type="number" id="nutri-noite-legumes" class="form-control" min="0" step="5" value="0" />
             </div>
           </div>
         </div>
@@ -285,6 +296,17 @@
           <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GERENCIAR PERFIL / PESSOAS -->
+  <div id="modal-profile-manager" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="profile-manager-title">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="profile-manager-title">👤 Identificação & Pessoas</h3>
+        <button type="button" class="modal-close" data-close-modal aria-label="Fechar">✕</button>
+      </div>
+      <div id="profile-manager-body"></div>
     </div>
   </div>
 
@@ -313,6 +335,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=1.1.0"></script>
+  <script type="module" src="./js/app.js?v=2.0.0"></script>
 </body>
 </html>
